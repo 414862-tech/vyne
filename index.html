@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>VYNE — Your digital world</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#" data-page="home"><span class="brand-mark">V</span><span>VYNE</span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav id="nav">
+      <button class="nav-item active" data-page="home"><span>⌂</span> Overview</button>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="ai"><span>✳</span> AI <b>⌄</b></button>
+        <div class="subnav" data-sub="ai"><button data-page="ai">AI Chat</button><button data-page="voice">AI Voice</button></div>
+      </div>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="study"><span>▤</span> Study <b>⌄</b></button>
+        <div class="subnav" data-sub="study"><button data-page="study">Study dashboard</button><button data-page="flashcards">Flashcards</button><button data-page="summary">Summary Dropper</button></div>
+      </div>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="productivity"><span>◷</span> Productivity <b>⌄</b></button>
+        <div class="subnav" data-sub="productivity"><button data-page="notes">Notes</button><button data-page="tasks">Tasks</button><button data-page="calendar">Calendar</button><button data-page="focus">Focus</button></div>
+      </div>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="music"><span>♫</span> Music <b>⌄</b></button>
+        <div class="subnav" data-sub="music"><button data-page="music">Music library</button></div>
+      </div>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="social"><span>◎</span> Social <b>⌄</b></button>
+        <div class="subnav" data-sub="social"><button data-page="social">Friends & chats</button><button data-page="groups">Groups</button></div>
+      </div>
+      <div class="nav-group">
+        <button class="nav-item group-toggle" data-group="arcade"><span>⌁</span> Arcade <b>⌄</b></button>
+        <div class="subnav open" data-sub="arcade"><button data-page="arcade">Game library</button><button data-page="leaderboard">Leaderboards</button></div>
+      </div>
+      <button class="nav-item" data-page="dropzone"><span>⇄</span> Dropzone</button>
+      <button class="nav-item" data-page="files"><span>▧</span> Files</button>
+      <button class="nav-item" data-page="spaces"><span>◫</span> Spaces</button>
+      <button class="nav-item" data-page="command"><span>⌘</span> Command Center</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
+      <div class="user-mini"><div class="avatar">V</div><div><strong>VYNE Member</strong><small>Local preview</small></div><span class="dots">•••</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="crumb">VYNE <span>/</span> <b id="crumb">Overview</b></div><div class="top-actions"><span class="status-dot"></span><span class="muted">Preview mode</span><button class="icon-btn" data-page="settings">⚙</button><div class="avatar small">V</div></div></header>
+    <section class="content" id="content"></section>
+    <footer>VYNE <span>•</span> YOUR DIGITAL WORLD <span class="footer-right">Build 001 · Local preview</span></footer>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>
