@@ -47,7 +47,7 @@ function pongGame(m){
 
   let player = 130, ai = 130;
   let ball = { x: W / 2, y: H / 2, vx: 4.2, vy: 2.6 };
-  let ps = 0, as = 0, move = 0;
+  let ps = 0, as = 0, move = 0, holdUntil = 0;
 
   function resetBall(dir){
     ball = { x: W / 2, y: H / 2, vx: 4.2 * dir, vy: Math.random() * 3 - 1.5 };
@@ -79,6 +79,7 @@ function pongGame(m){
   function step(dt){
     const k = dt / 16;
 
+    if(move && performance.now() > holdUntil) move = 0;
     player += move * 6 * k;
     player = Math.max(0, Math.min(H - 58, player));
 
@@ -115,23 +116,42 @@ function pongGame(m){
 
   const stop = loopWhile(c, step);
 
+  function nudge(dir){
+    player = Math.max(0, Math.min(H - 58, player + dir * 44));
+    move = 0;
+  }
+
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-pong]');
-    if(b) move = b.dataset.pong === 'up' ? -1 : 1;
+    if(b){ nudge(b.dataset.pong === 'up' ? -1 : 1); return; }
     if(e.target.id === 'pongRestart'){ ps = 0; as = 0; resetBall(-1); }
   });
 
   m.addEventListener('pointerdown', e => {
-    if(e.target.closest('[data-pong]')) return;
+    const b = e.target.closest('[data-pong]');
+    if(b){
+      move = b.dataset.pong === 'up' ? -1 : 1;
+      holdUntil = performance.now() + 420;
+      return;
+    }
     const r = c.getBoundingClientRect();
     player = (e.clientY - r.top) * (H / r.height) - 29;
     player = Math.max(0, Math.min(H - 58, player));
   });
 
+  const stopMove = () => { move = 0; };
+  m.addEventListener('pointerup', stopMove);
+  m.addEventListener('pointercancel', stopMove);
+  m.addEventListener('pointerleave', stopMove);
+  m.addEventListener('touchend', stopMove);
+  m.addEventListener('touchcancel', stopMove);
+  document.addEventListener('pointerup', stopMove);
+  document.addEventListener('touchend', stopMove);
+
   const key = e => {
     if(!document.getElementById('pongC')){ document.removeEventListener('keydown', key); return; }
-    if(e.key === 'ArrowUp') { move = -1; e.preventDefault(); }
-    if(e.key === 'ArrowDown') { move = 1; e.preventDefault(); }
+    if(e.key === 'ArrowUp') { move = -1; holdUntil = performance.now() + 1e6; e.preventDefault(); }
+    if(e.key === 'ArrowDown') { move = 1; holdUntil = performance.now() + 1e6; e.preventDefault(); }
   };
 
   const up = e => {
