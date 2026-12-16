@@ -469,7 +469,7 @@ function dashGame(m){
     </div>
     <canvas id="dashC" width="480" height="240" style="width:100%;max-width:480px;background:#071320;border-radius:12px;touch-action:manipulation"></canvas>
     <div class="game-controls">
-      <button class="btn" data-dash="jump" style="width:100%;padding:16px;font-size:16px">SPRING</button>
+      <button class="btn" data-dash="jump" style="width:100%;padding:16px;font-size:16px;position:sticky;bottom:14px;z-index:3">SPRING</button>
     </div>
     <p class="muted" style="margin:8px 0 0;font-size:11px">Tik op het scherm of op SPRING. Je hebt één extra sprong in de lucht.</p>
   `;
@@ -523,7 +523,13 @@ function dashGame(m){
   let lastJump = 0;
 
   function jump(){
-    if (over || paused) return;
+    if (over){ restart(); return; }
+
+    if (paused){
+      paused = false;
+      labelPause();
+    }
+
     const now = performance.now();
     if (now - lastJump < 90) return;
     lastJump = now;
@@ -732,6 +738,23 @@ function dashGame(m){
 
   c.addEventListener('touchstart', tap, { passive: false });
   c.addEventListener('pointerdown', tap);
+
+  const stage = (c.closest && c.closest('.game-stage')) || m;
+
+  const stageTap = e => {
+    const el = e.target;
+    if (!el) return;
+    if (el.closest && el.closest('#dashPause')){
+      if (!over){ paused = !paused; labelPause(); }
+      return;
+    }
+    if (el.closest && el.closest('#dashRestart')){ restart(); return; }
+    if (e.cancelable) e.preventDefault();
+    jump();
+  };
+
+  stage.addEventListener('touchstart', stageTap, { passive: false });
+  stage.addEventListener('pointerdown', stageTap);
   c.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); release(); }, { passive: false });
   c.addEventListener('pointerup', () => release());
   c.addEventListener('pointercancel', () => release());
