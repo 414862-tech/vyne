@@ -527,6 +527,9 @@ function render(page='home'){
       </div>`
     );
 
+  }else if(page==='study'){
+    studyPage();
+
   }else if(page==='arcade'){
 
     shell(
