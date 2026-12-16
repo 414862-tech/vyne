@@ -562,3 +562,364 @@ function dashGame(m){
   document.addEventListener('keydown', key);
   draw();
 }
+
+
+/* ---------------- BREAKOUT ---------------- */
+
+function breakoutGame(m){
+  m.innerHTML = `
+    <p>Breek alle blokken. Muis, vinger of pijltjes.</p>
+    <div class="arcade-hud">
+      <span class="arcade-chip">Score <b id="boScore">0</b></span>
+      <span class="arcade-chip">Levens <b id="boLives">3</b></span>
+      <button class="arcade-chip act" id="boRestart">Restart</button>
+    </div>
+    <canvas id="boC" width="480" height="320"></canvas>
+    <div class="game-controls">
+      <button class="btn secondary" data-bo="left">←</button>
+      <button class="btn secondary" data-bo="right">→</button>
+      <button class="btn" data-bo="launch">Launch</button>
+    </div>
+  `;
+
+  const c = aliveCanvas('boC');
+  const ctx = c.getContext('2d');
+  const W = 480, H = 320;
+  const COLS = 9, ROWS = 5, BW = 44, BH = 18, PAD = 6, TOP = 46;
+  const palette = ['#76e3c0', '#8af0ce', '#4fbfa1', '#2f8f78', '#e8c877'];
+
+  let paddle = { x: W / 2 - 42, w: 84, h: 10 };
+  let ball = { x: W / 2, y: H - 40, vx: 0, vy: 0, stuck: true };
+  let bricks = [], score = 0, lives = 3, left = false, right = false, over = false;
+
+  function buildBricks(){
+    bricks = [];
+    for (let r = 0; r < ROWS; r++){
+      for (let k = 0; k < COLS; k++){
+        bricks.push({ x: 16 + k * (BW + PAD), y: TOP + r * (BH + PAD), w: BW, h: BH, row: r, alive: true });
+      }
+    }
+  }
+
+  function launch(){
+    if (!ball.stuck || over) return;
+    ball.stuck = false;
+    ball.vx = 3.4;
+    ball.vy = -4.2;
+  }
+
+  function resetBall(){
+    ball = { x: paddle.x + paddle.w / 2, y: H - 44, vx: 0, vy: 0, stuck: true };
+  }
+
+  function paint(){
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a1a29');
+    bg.addColorStop(1, '#07131f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    bricks.forEach(b => {
+      if (!b.alive) return;
+      const col = palette[b.row % palette.length];
+      const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(20,50,60,.85)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, 5) : ctx.rect(b.x, b.y, b.w, b.h);
+      ctx.fill();
+    });
+
+    ctx.save();
+    ctx.shadowColor = GAME_MINT;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = GAME_MINT;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(paddle.x, H - 26, paddle.w, paddle.h, 6) : ctx.rect(paddle.x, H - 26, paddle.w, paddle.h);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2fffa';
+    ctx.fill();
+    ctx.restore();
+
+    const s = document.getElementById('boScore');
+    if (s) s.textContent = String(score);
+    const l = document.getElementById('boLives');
+    if (l) l.textContent = String(lives);
+  }
+
+  function endIfDone(){
+    if (over) return;
+    if (bricks.every(b => !b.alive)){
+      over = true;
+      if (typeof record === 'function') record('Breakout', score);
+      paint();
+      ctx.fillStyle = 'rgba(6,20,28,.82)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = GAME_MINT;
+      ctx.font = '700 22px Space Grotesk, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Alles vrij! Score ' + score, W / 2, H / 2);
+    }
+  }
+
+  function step(dt){
+    const k = dt / 16;
+    if (over){ paint(); return; }
+
+    if (left) paddle.x -= 7 * k;
+    if (right) paddle.x += 7 * k;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+    if (ball.stuck){ ball.x = paddle.x + paddle.w / 2; ball.y = H - 44; }
+
+    if (!ball.stuck){
+      ball.x += ball.vx * k;
+      ball.y += ball.vy * k;
+
+      if (ball.x < 7){ ball.x = 7; ball.vx *= -1; }
+      if (ball.x > W - 7){ ball.x = W - 7; ball.vx *= -1; }
+      if (ball.y < 7){ ball.y = 7; ball.vy *= -1; }
+
+      if (ball.y > H - 32 && ball.y < H - 16 && ball.x > paddle.x - 6 && ball.x < paddle.x + paddle.w + 6 && ball.vy > 0){
+        ball.vy = -Math.abs(ball.vy);
+        const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+        ball.vx = hit * 5.2;
+      }
+
+      bricks.forEach(b => {
+        if (!b.alive) return;
+        if (ball.x > b.x - 5 && ball.x < b.x + b.w + 5 && ball.y > b.y - 5 && ball.y < b.y + b.h + 5){
+          b.alive = false;
+          score += 10;
+          ball.vy *= -1;
+        }
+      });
+
+      if (ball.y > H + 10){
+        lives -= 1;
+        if (lives <= 0){
+          over = true;
+          if (typeof record === 'function') record('Breakout', score);
+        } else {
+          resetBall();
+        }
+      }
+    }
+
+    paint();
+    endIfDone();
+  }
+
+  buildBricks();
+  resetBall();
+  const stop = loopWhile(c, step);
+
+  const move = e => {
+    const r = c.getBoundingClientRect();
+    const x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width * W;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, x - paddle.w / 2));
+  };
+  c.addEventListener('mousemove', move);
+  c.addEventListener('touchmove', e => { e.preventDefault(); move(e); }, { passive: false });
+  c.addEventListener('click', launch);
+
+  const down = e => {
+    const b = e.target.closest('[data-bo]');
+    if (!b) return;
+    const a = b.dataset.bo;
+    if (a === 'left') left = true;
+    if (a === 'right') right = true;
+    if (a === 'launch') launch();
+  };
+  const up = e => {
+    const b = e.target.closest('[data-bo]');
+    if (!b) return;
+    if (b.dataset.bo === 'left') left = false;
+    if (b.dataset.bo === 'right') right = false;
+  };
+  m.addEventListener('pointerdown', down);
+  m.addEventListener('pointerup', up);
+
+  const key = e => {
+    if (e.key === 'ArrowLeft'){ left = true; e.preventDefault(); }
+    if (e.key === 'ArrowRight'){ right = true; e.preventDefault(); }
+    if (e.key === ' ' || e.key === 'Enter'){ launch(); e.preventDefault(); }
+  };
+  const keyUp = e => {
+    if (e.key === 'ArrowLeft') left = false;
+    if (e.key === 'ArrowRight') right = false;
+  };
+  window.addEventListener('keydown', key);
+  window.addEventListener('keyup', keyUp);
+
+  const restart = e => {
+    if (e.target.id !== 'boRestart') return;
+    score = 0; lives = 3; over = false;
+    buildBricks(); resetBall();
+  };
+  m.addEventListener('click', restart);
+
+  return () => {
+    stop();
+    window.removeEventListener('keydown', key);
+    window.removeEventListener('keyup', keyUp);
+  };
+}
+
+/* ---------------- VYNE BIRD ---------------- */
+
+function birdGame(m){
+  m.innerHTML = `
+    <p>Tik of spatie om te fladderen. Ontwijk de buizen.</p>
+    <div class="arcade-hud">
+      <span class="arcade-chip">Score <b id="bdScore">0</b></span>
+      <span class="arcade-chip">Best <b id="bdBest">0</b></span>
+      <button class="arcade-chip act" id="bdRestart">Restart</button>
+    </div>
+    <canvas id="bdC" width="420" height="480"></canvas>
+    <div class="game-controls">
+      <button class="btn" data-bd="flap">Flap ↑</button>
+    </div>
+  `;
+
+  const c = aliveCanvas('bdC');
+  const ctx = c.getContext('2d');
+  const W = 420, H = 480;
+  const GAP = 150, PIPE_W = 62, SPEED = 2.4, GRAV = 0.42, FLAP = -7.2;
+
+  let y = H / 2, vy = 0, score = 0, over = false, started = false;
+  let pipes = [], spawn = 0, best = Number(localStorage.getItem('vyne_best_bird') || 0);
+  const stars = Array.from({ length: 40 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .4 }));
+
+  const bestEl = () => document.getElementById('bdBest');
+  if (bestEl()) bestEl().textContent = String(best);
+
+  function reset(){
+    y = H / 2; vy = 0; score = 0; over = false; started = false;
+    pipes = []; spawn = 0;
+  }
+
+  function flap(){
+    if (over){ return; }
+    started = true;
+    vy = FLAP;
+  }
+
+  function paint(){
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0d2135');
+    sky.addColorStop(.65, '#0a1a29');
+    sky.addColorStop(1, '#07131f');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(180,255,224,.28)';
+    stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); });
+
+    pipes.forEach(p => {
+      const g = ctx.createLinearGradient(p.x, 0, p.x + PIPE_W, 0);
+      g.addColorStop(0, '#1f6b57');
+      g.addColorStop(.5, '#76e3c0');
+      g.addColorStop(1, '#1f6b57');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x, 0, PIPE_W, p.top);
+      ctx.fillRect(p.x, p.top + GAP, PIPE_W, H - p.top - GAP);
+    });
+
+    ctx.save();
+    ctx.shadowColor = '#e8c877';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(110, y, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5d98a';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#0a1a29';
+    ctx.beginPath();
+    ctx.arc(114, y - 3, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const s = document.getElementById('bdScore');
+    if (s) s.textContent = String(score);
+
+    if (!started){
+      ctx.fillStyle = '#dfffee';
+      ctx.font = '600 15px DM Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tik om te starten', W / 2, H / 2 + 70);
+    }
+
+    if (over){
+      ctx.fillStyle = 'rgba(6,18,26,.82)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = GAME_MINT;
+      ctx.font = '700 22px Space Grotesk, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Game over', W / 2, H / 2 - 12);
+      ctx.fillStyle = '#dfffee';
+      ctx.font = '600 15px DM Sans, sans-serif';
+      ctx.fillText('Score ' + score + ' · best ' + best, W / 2, H / 2 + 18);
+    }
+  }
+
+  function step(dt){
+    const k = dt / 16;
+    if (!over && started){
+      vy += GRAV * k;
+      y += vy * k;
+
+      spawn -= k;
+      if (spawn <= 0){
+        const top = 70 + Math.random() * (H - GAP - 190);
+        pipes.push({ x: W + 10, top, scored: false });
+        spawn = 88;
+      }
+
+      pipes.forEach(p => {
+        p.x -= SPEED * k;
+        if (!p.scored && p.x + PIPE_W < 110){ p.scored = true; score += 1; }
+      });
+      pipes = pipes.filter(p => p.x > -PIPE_W - 5);
+
+      if (y > H - 16 || y < 12){
+        over = true;
+      }
+      pipes.forEach(p => {
+        if (110 + 11 > p.x && 110 - 11 < p.x + PIPE_W){
+          if (y - 11 < p.top || y + 11 > p.top + GAP) over = true;
+        }
+      });
+
+      if (over){
+        if (score > best){
+          best = score;
+          localStorage.setItem('vyne_best_bird', String(best));
+          if (bestEl()) bestEl().textContent = String(best);
+        }
+        if (typeof record === 'function') record('VYNE Bird', score);
+      }
+    }
+    paint();
+  }
+
+  const stop = loopWhile(c, step);
+
+  c.addEventListener('click', flap);
+  c.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { passive: false });
+  m.addEventListener('pointerdown', e => {
+    if (e.target.closest('[data-bd]')) flap();
+    if (e.target.id === 'bdRestart') reset();
+  });
+  const key = e => {
+    if (e.code === 'Space' || e.key === 'ArrowUp'){ flap(); e.preventDefault(); }
+  };
+  window.addEventListener('keydown', key);
+
+  return () => {
+    stop();
+    window.removeEventListener('keydown', key);
+  };
+}
