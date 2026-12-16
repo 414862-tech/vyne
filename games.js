@@ -469,9 +469,9 @@ function dashGame(m){
     </div>
     <canvas id="dashC" width="480" height="240" style="width:100%;max-width:480px;background:#071320;border-radius:12px;touch-action:manipulation"></canvas>
     <div class="game-controls">
-      <button class="btn" data-dash="jump">Jump</button>
+      <button class="btn" data-dash="jump" style="width:100%;padding:16px;font-size:16px">SPRING</button>
     </div>
-    <p class="muted" style="margin:8px 0 0;font-size:11px">Tik of spatie om te springen. Houd vast voor hoger, je hebt één extra sprong in de lucht.</p>
+    <p class="muted" style="margin:8px 0 0;font-size:11px">Tik op het scherm of op SPRING. Je hebt één extra sprong in de lucht.</p>
   `;
 
   const c = aliveCanvas('dashC');
@@ -520,8 +520,13 @@ function dashGame(m){
     if (btn) btn.textContent = paused ? 'Verder' : 'Pause';
   }
 
+  let lastJump = 0;
+
   function jump(){
     if (over || paused) return;
+    const now = performance.now();
+    if (now - lastJump < 90) return;
+    lastJump = now;
     buffer = 0.14;
     holding = true;
   }
@@ -715,9 +720,26 @@ function dashGame(m){
     reset();
   }
 
-  c.addEventListener('pointerdown', e => { e.preventDefault(); if (over) restart(); else jump(); });
+  c.style.touchAction = 'none';
+  c.style.userSelect = 'none';
+  c.style.webkitUserSelect = 'none';
+  c.style.webkitTapHighlightColor = 'transparent';
+
+  const tap = e => {
+    if (e && e.cancelable) e.preventDefault();
+    if (over) restart(); else jump();
+  };
+
+  c.addEventListener('touchstart', tap, { passive: false });
+  c.addEventListener('pointerdown', tap);
+  c.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); release(); }, { passive: false });
   c.addEventListener('pointerup', () => release());
   c.addEventListener('pointercancel', () => release());
+
+  m.addEventListener('touchstart', e => {
+    const b = e.target.closest && e.target.closest('[data-dash]');
+    if (b){ if (e.cancelable) e.preventDefault(); jump(); }
+  }, { passive: false });
 
   m.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('[data-dash]');
