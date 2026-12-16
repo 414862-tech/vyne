@@ -1,28 +1,48 @@
 // VYNE AI endpoint (Vercel serverless)
-// Werkt zonder key via een gratis publieke AI-provider.
-// Met key (Vercel > Settings > Environment Variables) gaat die voor:
-//   OPENAI_API_KEY  = OpenAI key
-//   AI_MODEL        = optioneel (standaard gpt-4o-mini)
-//   SUPABASE_URL / SUPABASE_ANON_KEY = optioneel, voor sessiecontrole
+// Providers, in deze volgorde:
+//   1. GROQ_API_KEY   -> Groq (snel en gratis tier)
+//   2. OPENAI_API_KEY -> OpenAI
+//   3. gratis publieke provider als er geen key staat
+// Optioneel: GROQ_MODEL (standaard llama-3.3-70b-versatile), AI_MODEL voor OpenAI,
+// SUPABASE_URL / SUPABASE_ANON_KEY voor sessiecontrole.
 
 const SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
 
-async function askOpenAI(key, clean) {
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+async function chatCompletion(url, key, model, clean, extra) {
+  const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({
-      model: process.env.AI_MODEL || 'gpt-4o-mini',
+    body: JSON.stringify(Object.assign({
+      model: model,
       messages: [{ role: 'system', content: SYSTEM }, ...clean],
-      max_tokens: 600
-    })
+      max_tokens: 600,
+      temperature: 0.6
+    }, extra || {}))
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const msg = data && data.error && data.error.message ? data.error.message : 'AI provider fout';
-    throw new Error(msg);
+    const msg = (data && data.error && data.error.message) || (data && data.error) || 'AI provider fout';
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
   }
   return String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
+}
+
+function askGroq(key, clean) {
+  return chatCompletion(
+    'https://api.groq.com/openai/v1/chat/completions',
+    key,
+    process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    clean
+  );
+}
+
+function askOpenAI(key, clean) {
+  return chatCompletion(
+    'https://api.openai.com/v1/chat/completions',
+    key,
+    process.env.AI_MODEL || 'gpt-4o-mini',
+    clean
+  );
 }
 
 async function askFree(clean) {
@@ -51,10 +71,6 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const key = process.env.OPENAI_API_KEY;
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const anon = process.env.SUPABASE_ANON_KEY;
-
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
 
@@ -62,6 +78,9 @@ module.exports = async (req, res) => {
     res.status(401).json({ error: 'Niet ingelogd' });
     return;
   }
+
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const anon = process.env.SUPABASE_ANON_KEY;
 
   if (supabaseUrl && anon) {
     try {
@@ -89,19 +108,27 @@ module.exports = async (req, res) => {
     content: String(m.content || '').slice(0, 4000)
   }));
 
-  try {
-    let reply = '';
-    if (key) {
-      try {
-        reply = await askOpenAI(key, clean);
-      } catch (e) {
-        reply = await askFree(clean);
+  const groqKey = process.env.GROQ_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+
+  const chain = [];
+  if (groqKey) chain.push(['groq', () => askGroq(groqKey, clean)]);
+  if (openaiKey) chain.push(['openai', () => askOpenAI(openaiKey, clean)]);
+  chain.push(['free', () => askFree(clean)]);
+
+  const errors = [];
+  for (const [name, run] of chain) {
+    try {
+      const reply = await run();
+      if (reply) {
+        res.status(200).json({ reply, provider: name });
+        return;
       }
-    } else {
-      reply = await askFree(clean);
+      errors.push(name + ': leeg antwoord');
+    } catch (e) {
+      errors.push(name + ': ' + (e.message || 'fout'));
     }
-    res.status(200).json({ reply, provider: key ? 'openai' : 'free' });
-  } catch (e) {
-    res.status(502).json({ error: e.message || 'AI niet bereikbaar' });
   }
+
+  res.status(502).json({ error: 'AI niet bereikbaar', detail: errors.join(' | ') });
 };
