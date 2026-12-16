@@ -456,113 +456,301 @@ function blocksGame(m){
 /* ---------------- VYNE DASH ---------------- */
 
 function dashGame(m){
+  const prevBest = (saved('scores', []) || [])
+    .filter(s => s.game === 'VYNE Dash')
+    .reduce((a, b) => Math.max(a, Number(b.score) || 0), 0);
+
   m.innerHTML = `
-    <p>Spatie of tik om te springen. Ontwijk de blokken.</p>
-    <canvas id="dashC" width="480" height="220" style="width:100%;max-width:480px;background:${GAME_INK};border-radius:12px"></canvas>
+    <div class="arcade-hud">
+      <span class="arcade-chip">Score <b id="dashScore">0</b></span>
+      <span class="arcade-chip">Best <b id="dashBest">${prevBest}</b></span>
+      <button class="arcade-chip act" id="dashPause">Pause</button>
+      <button class="arcade-chip act" id="dashRestart">Restart</button>
+    </div>
+    <canvas id="dashC" width="480" height="240" style="width:100%;max-width:480px;background:#071320;border-radius:12px;touch-action:manipulation"></canvas>
     <div class="game-controls">
       <button class="btn" data-dash="jump">Jump</button>
     </div>
-    <p id="dashScore">Score: 0</p>
+    <p class="muted" style="margin:8px 0 0;font-size:11px">Tik of spatie om te springen. Houd vast voor hoger, je hebt één extra sprong in de lucht.</p>
   `;
 
   const c = aliveCanvas('dashC');
   const ctx = c.getContext('2d');
-  const W = 480, H = 220;
+  const W = 480, H = 240, GROUND = H - 36;
 
-  let y = 0, vy = 0, jumping = false;
-  let speed = 4.2, dist = 0, obstacles = [], over = false, spawn = 0;
+  const PW = 26, PH = 30, PX = 58;
+  const GRAV = 2100, JUMP = -690, AIR = -610;
 
-  function jump(){
-    if(over) return;
-    if(!jumping){ vy = -8.6; jumping = true; }
+  let y = 0, vy = 0, jumps = 0, onGround = true;
+  let holding = false, buffer = 0, coyote = 0;
+  let speed = 300, dist = 0, obstacles = [], dust = [], over = false, paused = false;
+  let spawnIn = 1.0, deathAt = 0, shown = -1, best = prevBest, isRecord = false;
+
+  const stars = [];
+  for (let i = 0; i < 46; i++){
+    stars.push({ x: Math.random() * W, y: 14 + Math.random() * 128, r: 0.6 + Math.random() * 1.5, z: 0.12 + Math.random() * 0.5 });
   }
 
-  function step(dt){
-    if(over) return;
-    const k = dt / 16;
+  function score(){ return Math.floor(dist / 12); }
 
-    vy += 0.55 * k;
-    y += vy * k;
-
-    if(y > 0){ y = 0; vy = 0; jumping = false; }
-
-    speed += 0.0007 * dt;
-    dist += speed * k;
-    spawn += dt;
-
-    if(spawn > Math.max(620, 1100 - dist / 30)){
-      spawn = 0;
-      obstacles.push({ x: W + 20, w: 18 + Math.random() * 14, h: 26 + Math.random() * 26 });
+  function puff(n){
+    for (let i = 0; i < n; i++){
+      dust.push({
+        x: PX + Math.random() * PW,
+        y: Math.random() * 6,
+        vx: -speed * (0.15 + Math.random() * 0.3),
+        vy: 20 + Math.random() * 90,
+        life: 0.45 + Math.random() * 0.3,
+        max: 0.75
+      });
     }
+  }
 
-    obstacles.forEach(o => { o.x -= speed * k; });
-    obstacles = obstacles.filter(o => o.x + o.w > -10);
+  function updateScore(force){
+    const s = score();
+    if (force || s !== shown){
+      shown = s;
+      const el = document.getElementById('dashScore');
+      if (el) el.textContent = s;
+    }
+  }
 
-    const baseY = H - 44;
+  function labelPause(){
+    const btn = document.getElementById('dashPause');
+    if (btn) btn.textContent = paused ? 'Verder' : 'Pause';
+  }
 
-    obstacles.forEach(o => {
-      const ox = o.x, oy = baseY - o.h;
-      if(ox < 66 && ox + o.w > 38 && y + 32 > oy){
-        over = true;
-        record('VYNE Dash', Math.floor(dist / 10));
-        notify('Dash klaar · ' + Math.floor(dist / 10));
+  function jump(){
+    if (over || paused) return;
+    buffer = 0.14;
+    holding = true;
+  }
+
+  function release(){
+    holding = false;
+    if (vy > 250) vy = 250;
+  }
+
+  function spawn(){
+    const t = Math.random();
+    const h = t < 0.45 ? 26 + Math.random() * 16 : (t < 0.8 ? 48 + Math.random() * 14 : 70 + Math.random() * 12);
+    obstacles.push({ x: W + 24, w: 18 + Math.random() * 20, h });
+  }
+
+  function die(){
+    over = true;
+    deathAt = performance.now();
+    const s = score();
+    isRecord = s > best;
+    if (isRecord){
+      best = s;
+      const el = document.getElementById('dashBest');
+      if (el) el.textContent = best;
+      record('VYNE Dash', s);
+    }
+    puff(14);
+  }
+
+  function reset(){
+    y = 0; vy = 0; jumps = 0; onGround = true;
+    holding = false; buffer = 0; coyote = 0;
+    speed = 300; dist = 0; obstacles = []; dust = [];
+    over = false; paused = false; spawnIn = 1.0; deathAt = 0; isRecord = false;
+    labelPause();
+    updateScore(true);
+  }
+
+  function step(ms){
+    const dt = Math.min(ms, 34) / 1000;
+
+    if (!over && !paused){
+      if (buffer > 0) buffer -= dt;
+      if (coyote > 0) coyote -= dt;
+
+      if (buffer > 0 && (onGround || coyote > 0 || jumps < 2)){
+        const air = !(onGround || coyote > 0);
+        vy = air ? AIR : JUMP;
+        jumps = air ? 2 : 1;
+        onGround = false;
+        coyote = 0;
+        buffer = 0;
+        puff(air ? 8 : 4);
       }
-    });
+
+      vy -= GRAV * dt;
+      y += vy * dt;
+
+      if (y <= 0){
+        if (!onGround && vy < -320) puff(10);
+        y = 0; vy = 0; onGround = true; jumps = 0; coyote = 0.1;
+      }
+
+      speed = Math.min(620, speed + 8 * dt);
+      dist += speed * dt;
+      updateScore(false);
+
+      spawnIn -= dt;
+      if (spawnIn <= 0){
+        spawn();
+        spawnIn = Math.max(0.55, 1.05 - dist / 24000) + Math.random() * 0.35;
+      }
+
+      obstacles.forEach(o => { o.x -= speed * dt; });
+      obstacles = obstacles.filter(o => o.x + o.w > -20);
+
+      const bottom = y + 2;
+      for (let i = 0; i < obstacles.length; i++){
+        const o = obstacles[i];
+        if (o.x < PX + PW - 3 && o.x + o.w > PX + 3 && bottom < o.h - 2){
+          die();
+          break;
+        }
+      }
+
+      dust.forEach(d => { d.x += d.vx * dt; d.y += d.vy * dt; d.vy -= 220 * dt; d.life -= dt; });
+      dust = dust.filter(d => d.life > 0);
+    }
 
     draw();
   }
 
   function draw(){
-    ctx.fillStyle = GAME_INK;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#08131f');
+    bg.addColorStop(1, '#0b2130');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = GAME_LINE;
-    ctx.beginPath(); ctx.moveTo(0, H - 44); ctx.lineTo(W, H - 44); ctx.stroke();
+    stars.forEach(s => {
+      const sx = ((s.x - dist * s.z) % W + W) % W;
+      ctx.globalAlpha = 0.22 + s.z * 0.5;
+      ctx.fillStyle = '#dff7ee';
+      ctx.beginPath();
+      ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
 
-    ctx.fillStyle = GAME_MINT;
-    ctx.fillRect(38, H - 44 - 32 + y, 28, 32);
+    ctx.fillStyle = '#0a1b28';
+    ctx.fillRect(0, GROUND, W, H - GROUND);
 
-    ctx.fillStyle = GAME_TEXT;
-    obstacles.forEach(o => ctx.fillRect(o.x, H - 44 - o.h, o.w, o.h));
+    ctx.strokeStyle = '#2c7f6d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND);
+    ctx.lineTo(W, GROUND);
+    ctx.stroke();
 
-    ctx.fillStyle = '#7d97a6';
-    ctx.font = '12px sans-serif';
-    ctx.fillText('SCORE ' + Math.floor(dist / 10), 14, 22);
+    const off = dist % 48;
+    ctx.strokeStyle = '#173e34';
+    ctx.lineWidth = 3;
+    for (let x = -off; x < W; x += 48){
+      ctx.beginPath();
+      ctx.moveTo(x, GROUND + 13);
+      ctx.lineTo(x + 22, GROUND + 13);
+      ctx.stroke();
+    }
 
-    if(over){
-      ctx.fillStyle = '#ffb4a9';
-      ctx.fillText('GAME OVER — tap jump om opnieuw', 130, 100);
+    dust.forEach(d => {
+      ctx.globalAlpha = Math.max(0, d.life / d.max) * 0.6;
+      ctx.fillStyle = '#76e3c0';
+      ctx.fillRect(d.x, GROUND - d.y - 2, 3, 3);
+    });
+    ctx.globalAlpha = 1;
+
+    obstacles.forEach(o => {
+      const grad = ctx.createLinearGradient(0, GROUND - o.h, 0, GROUND);
+      grad.addColorStop(0, '#e8c877');
+      grad.addColorStop(1, '#a8763a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(o.x, GROUND - o.h, o.w, o.h);
+      ctx.fillStyle = '#fff3cf';
+      ctx.fillRect(o.x, GROUND - o.h, o.w, 3);
+    });
+
+    const py = GROUND - PH - y;
+    ctx.save();
+    ctx.shadowColor = '#76e3c0aa';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#76e3c0';
+    ctx.fillRect(PX, py, PW, PH);
+    ctx.restore();
+
+    ctx.fillStyle = '#06231c';
+    ctx.fillRect(PX + 6, py + 9, 4, 5);
+    ctx.fillRect(PX + 16, py + 9, 4, 5);
+
+    if (over){
+      ctx.fillStyle = 'rgba(4,12,20,.74)';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf4fb';
+      ctx.font = 'bold 26px "Space Grotesk", sans-serif';
+      ctx.fillText('GAME OVER', W / 2, H / 2 - 24);
+
+      ctx.fillStyle = isRecord ? '#e8c877' : '#9fb6c8';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(isRecord ? 'Nieuw record · ' + score() : 'Score ' + score() + ' · best ' + best, W / 2, H / 2 + 6);
+
+      ctx.fillStyle = '#76e3c0';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Tik of spatie om opnieuw te starten', W / 2, H / 2 + 34);
+      ctx.textAlign = 'left';
+    } else if (paused){
+      ctx.fillStyle = 'rgba(4,12,20,.6)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf4fb';
+      ctx.font = 'bold 22px "Space Grotesk", sans-serif';
+      ctx.fillText('PAUSE', W / 2, H / 2);
+      ctx.textAlign = 'left';
     }
   }
 
   const stop = loopWhile(c, step);
 
   function restart(){
-    over = false; y = 0; vy = 0; jumping = false;
-    speed = 4.2; dist = 0; obstacles = []; spawn = 0;
+    if (over && performance.now() - deathAt < 300) return;
+    reset();
   }
 
-  m.addEventListener('click', e => {
-    if(over) { restart(); return; }
-    if(e.target.closest('[data-dash]')) jump();
-  });
+  c.addEventListener('pointerdown', e => { e.preventDefault(); if (over) restart(); else jump(); });
+  c.addEventListener('pointerup', () => release());
+  c.addEventListener('pointercancel', () => release());
 
   m.addEventListener('pointerdown', e => {
-    if(!over && !e.target.closest('button')) jump();
+    const b = e.target.closest && e.target.closest('[data-dash]');
+    if (b){ jump(); return; }
+    if (e.target.id === 'dashRestart'){ restart(); return; }
+    if (e.target.id === 'dashPause'){ if (!over){ paused = !paused; labelPause(); } return; }
   });
+  m.addEventListener('pointerup', () => release());
+
+  const up = e => { if (e.key === ' ' || e.key === 'ArrowUp') release(); };
 
   const key = e => {
-    if(!document.getElementById('dashC')){ document.removeEventListener('keydown', key); return; }
-    if(e.key === ' ' || e.key === 'ArrowUp'){
-      e.preventDefault();
-      if(over) restart(); else jump();
+    if (!document.getElementById('dashC')){
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('keyup', up);
+      return;
     }
+    if (e.key === ' ' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      if (over) restart(); else jump();
+    }
+    if (e.key.toLowerCase() === 'p' && !over){ paused = !paused; labelPause(); }
   };
 
   document.addEventListener('keydown', key);
+  document.addEventListener('keyup', up);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !over && !paused){ paused = true; labelPause(); }
+  });
+
   draw();
 }
-
 
 /* ---------------- BREAKOUT ---------------- */
 
