@@ -38,7 +38,7 @@
 
 
 /* ============================================================
-   VYNE THEME 3 — premium midnight (override-laag)
+   VYNE THEME 3 - premium midnight (override-laag)
    ============================================================ */
 
 :root{
@@ -341,7 +341,7 @@ html,body{overflow-x:hidden}
 
 
 /* ============================================================
-   VYNE BUILD 003 — logo + groepen met namen
+   VYNE BUILD 003 - logo + groepen met namen
    ============================================================ */
 
 .brand-mark{
@@ -561,4 +561,44 @@ h1,h2,h3,.hero h1,.card h2,.card h3,.section-title{letter-spacing:-.4px}
 @media(prefers-reduced-motion:reduce){
   .card,.btn,.game-card{transition:none}
   .card:hover,.game-card:hover{transform:none}
+}
+
+/* ============================================================
+   VYNE THEME 5 - stabilisatie (2026-12-16)
+   haalt de riskante effecten uit theme 4 weg die op iPhone
+   voor overlap, traag scrollen of wegvallende varianten zorgden
+   ============================================================ */
+body{
+  background-attachment:scroll;
+  -webkit-background-attachment:scroll;
+}
+.topbar{
+  position:relative;
+  top:auto;
+  z-index:auto;
+  background:#08131f;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.sidebar{
+  background:linear-gradient(180deg,#081422,#060f1a);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.card:hover,
+.game-card:hover,
+.game-card:focus-within{
+  transform:none;
+}
+/* varianten van knoppen niet meer overschreven */
+.btn.primary,
+.btn:not(.secondary):not(.ghost):not(.danger):not(.icon){
+  background:linear-gradient(180deg,#8af0d1,#5fd3b1);
+  color:#052018;
+}
+.btn.secondary{background:#12263a;color:#dcecf5;border:1px solid #22405a}
+.btn.ghost{background:transparent;color:var(--mint);border:1px solid #2f6b60}
+.section-title::before{height:16px;top:14px;transform:none}
+@media(max-width:850px){
+  .topbar{position:relative}
 }
