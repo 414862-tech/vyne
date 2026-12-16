@@ -149,6 +149,65 @@ function agendaParse(text){
   return out;
 }
 
+const AGENDA_DAY_WORDS = {
+  maandag: 'ma', ma: 'ma',
+  dinsdag: 'di', di: 'di',
+  woensdag: 'wo', wo: 'wo',
+  donderdag: 'do', do: 'do',
+  vrijdag: 'vr', vr: 'vr'
+};
+
+function agendaDayHead(line){
+  const m = String(line || '').trim().toLowerCase().match(/^(maandag|dinsdag|woensdag|donderdag|vrijdag|ma|di|wo|do|vr)\b[\s,.:-]*/);
+  if (!m) return null;
+  return { day: AGENDA_DAY_WORDS[m[1]], rest: String(line).trim().slice(m[0].length) };
+}
+
+function agendaParseWeek(text){
+  const out = { ma: [], di: [], wo: [], do: [], vr: [] };
+  let current = null;
+  let buffer = [];
+
+  function flush(){
+    if (current && buffer.length){
+      out[current] = out[current].concat(agendaParse(buffer.join('\n')));
+    }
+    buffer = [];
+  }
+
+  String(text || '').split(/\r?\n/).forEach(function(raw){
+    const line = raw.trim();
+    if (!line) return;
+
+    const head = agendaDayHead(line);
+    const hasTime = /\d{1,2}[:.]\d{2}/.test(line);
+
+    if (head && !/\d{1,2}[:.]\d{2}/.test(head.rest)){
+      flush();
+      current = head.day;
+      return;
+    }
+
+    if (head && hasTime){
+      flush();
+      current = head.day;
+      const parsed = agendaParse(head.rest);
+      if (parsed.length) out[current] = out[current].concat(parsed);
+      return;
+    }
+
+    if (current) buffer.push(line);
+  });
+
+  flush();
+
+  ['ma', 'di', 'wo', 'do', 'vr'].forEach(function(d){
+    out[d].forEach(function(l, i){ l.n = String(i + 1); });
+  });
+
+  return out;
+}
+
 let agendaDay = null;
 let agendaTick = null;
 
@@ -217,6 +276,15 @@ function agendaRender(){
       (nowLesson ? '<p style="margin:6px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
       '<div style="margin-top:16px">' + rows + '</div>' +
     '</div>' +
+    '<h3 class="section-title">Hele week importeren</h3>' +
+    '<div class="card" style="padding:18px">' +
+      '<p style="font-size:12px">Kopieer je hele week uit Magister en plak hem hier. Dagkoppen als maandag of ma 15 dec worden herkend, en lesregels met een tijd ook.</p>' +
+      '<textarea id="agendaWeek" placeholder="maandag&#10;1. Nederlands 08:30 - 09:15 027&#10;2. Frans 09:15 - 10:00 114&#10;dinsdag&#10;1. Wiskunde 08:30 - 09:15 012"></textarea>' +
+      '<div class="actions">' +
+        '<button class="btn" id="agendaWeekImport">Importeer hele week</button>' +
+      '</div>' +
+    '</div>' +
+
     '<h3 class="section-title">Dag importeren</h3>' +
     '<div class="card" style="padding:18px">' +
       '<p style="font-size:12px">Kopieer je dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245. Valt er een les uit? Tik op <b>viel uit</b> bij die les; dat geldt alleen voor die datum.</p>' +
@@ -241,6 +309,25 @@ document.addEventListener('click', function(e){
   if (t.dataset.agendaDay){
     agendaDay = t.dataset.agendaDay;
     agendaRender();
+    return;
+  }
+
+  if (t.id === 'agendaWeekImport'){
+    const ta = document.getElementById('agendaWeek');
+    const week = agendaParseWeek(ta ? ta.value : '');
+    let total = 0;
+    AGENDA_DAYS.forEach(function(d){ total += week[d].length; });
+
+    if (!total){
+      if (typeof notify === 'function') notify('Geen lessen herkend. Zet de dagen erboven.');
+      return;
+    }
+
+    const all = agendaGet();
+    AGENDA_DAYS.forEach(function(d){ if (week[d].length) all[d] = week[d]; });
+    agendaSet(all);
+    agendaRender();
+    if (typeof notify === 'function') notify(total + ' lessen over ' + AGENDA_DAYS.filter(function(d){ return week[d].length; }).length + ' dagen ingeladen');
     return;
   }
 
