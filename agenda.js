@@ -1,0 +1,202 @@
+/* ============================================================
+   VYNE AGENDA - Magister rooster in de agenda
+   ============================================================ */
+
+const AGENDA_KEY = 'timetable';
+const AGENDA_DAYS = ['ma', 'di', 'wo', 'do', 'vr'];
+const AGENDA_LABEL = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag' };
+
+function agendaSeed(){
+  const L = function(n, subject, start, end, room){
+    return { n: n, subject: subject, start: start, end: end, room: room || '' };
+  };
+  return {
+    ma: [
+      L(1, 'Natuurkunde', '08:30', '09:15', '245'),
+      L(2, 'Frans', '09:15', '10:00', '114'),
+      L(3, 'MPD - Tekenen', '10:10', '10:55', '045'),
+      L(4, 'Engels', '10:55', '11:40', '026'),
+      L(5, 'Geschiedenis', '12:10', '12:55', '129'),
+      L(6, 'Biologie', '12:55', '13:40', '122'),
+      L(7, 'Aardrijkskunde', '13:50', '14:35', '021'),
+      L(8, 'Mentoruur', '14:35', '15:20', '011')
+    ],
+    di: [
+      L(1, 'Media, performance & design', '08:30', '09:15', '042'),
+      L(2, 'Media, performance & design', '09:15', '10:00', '042'),
+      L(3, 'Duits', '10:10', '10:55', '114'),
+      L(4, 'Nederlands', '10:55', '11:40', '027'),
+      L(5, 'Levensbeschouwelijke vorming', '12:10', '12:55', '129'),
+      L(6, 'Wiskunde', '12:55', '13:40', '021'),
+      L(7, 'Grieks', '13:50', '14:35', '011')
+    ],
+    wo: [
+      L(2, 'Duits', '09:15', '10:00', '114'),
+      L(3, 'Lichamelijke opvoeding', '10:10', '10:55', '051'),
+      L(4, 'Biologie', '10:55', '11:40', ''),
+      L(5, 'Aardrijkskunde', '12:10', '12:55', '026'),
+      L(6, 'Natuurkunde', '12:55', '13:40', '245'),
+      L(7, 'Frans', '13:50', '14:35', '030')
+    ],
+    do: [
+      L(1, 'Geschiedenis', '08:30', '09:15', '014'),
+      L(2, 'Mentoruur', '09:15', '10:00', '011'),
+      L(3, 'MPD - Muziek', '10:10', '10:55', ''),
+      L(4, 'Nederlands', '10:55', '11:40', '027'),
+      L(5, 'Latijn', '12:10', '12:55', '123'),
+      L(6, 'Wiskunde', '12:55', '13:40', '012'),
+      L(7, 'Engels', '13:50', '14:35', '026'),
+      L(8, 'Lichamelijke opvoeding', '14:35', '15:20', '051')
+    ],
+    vr: []
+  };
+}
+
+function agendaGet(){
+  let t = null;
+  try { t = typeof saved === 'function' ? saved(AGENDA_KEY, null) : null; } catch (e){ t = null; }
+  if (!t || typeof t !== 'object') t = agendaSeed();
+  AGENDA_DAYS.forEach(function(d){ if (!Array.isArray(t[d])) t[d] = []; });
+  return t;
+}
+
+function agendaSet(t){
+  if (typeof store === 'function') store(AGENDA_KEY, t);
+}
+
+function agendaToday(){
+  const i = new Date().getDay();
+  return i === 0 ? null : AGENDA_DAYS[i - 1] || null;
+}
+
+function agendaNow(day){
+  const list = agendaGet()[day] || [];
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  for (let i = 0; i < list.length; i++){
+    const s = agendaMins(list[i].start);
+    const e = agendaMins(list[i].end);
+    if (mins >= s && mins < e) return list[i];
+  }
+  return null;
+}
+
+function agendaMins(hhmm){
+  const p = String(hhmm || '0:0').split(':');
+  return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
+}
+
+function agendaParse(text){
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach(function(line){
+    const raw = line.replace(/\u2022/g, ' ').trim();
+    if (!raw) return;
+    const times = raw.match(/(\d{1,2}[:.]\d{2})\s*[-–to]+\s*(\d{1,2}[:.]\d{2})/);
+    let subject = raw;
+    let start = '', end = '';
+    if (times){
+      start = times[1].replace('.', ':');
+      end = times[2].replace('.', ':');
+      subject = raw.replace(times[0], ' ');
+    }
+    let n = '';
+    const num = subject.match(/^\s*(\d{1,2})\s*[.)]?\s+/);
+    if (num){ n = num[1]; subject = subject.replace(num[0], ''); }
+    let room = '';
+    const roomMatch = subject.match(/([A-Z]?\d{2,4})\s*$/);
+    if (roomMatch && roomMatch[1].length >= 2){ room = roomMatch[1]; subject = subject.replace(roomMatch[0], ''); }
+    subject = subject.replace(/\s{2,}/g, ' ').replace(/^[-\s]+|[-\s]+$/g, '');
+    if (!subject) return;
+    out.push({ n: n || String(out.length + 1), subject: subject, start: start, end: end, room: room });
+  });
+  return out;
+}
+
+let agendaDay = null;
+
+function agendaPage(){
+  if (!agendaDay) agendaDay = agendaToday() || 'ma';
+
+  shell(
+    'VYNE / AGENDA',
+    'Agenda',
+    'Je Magister-rooster per dag, met de les van nu gemarkeerd.',
+    '<div id="agendaMount"></div>'
+  );
+
+  agendaRender();
+}
+
+function agendaRender(){
+  const mount = document.getElementById('agendaMount');
+  if (!mount) return;
+  const t = agendaGet();
+  const today = agendaToday();
+  const list = t[agendaDay] || [];
+  const nowLesson = agendaNow(agendaDay);
+
+  const tabs = AGENDA_DAYS.map(function(d){
+    const active = d === agendaDay ? ' style="border-color:#76e3c0;color:#76e3c0"' : '';
+    const isToday = d === today ? ' •' : '';
+    return '<button class="arcade-chip act" data-agenda-day="' + d + '"' + active + '>' + d.toUpperCase() + isToday + '</button>';
+  }).join('');
+
+  const rows = list.length ? list.map(function(l){
+    const isNow = nowLesson && nowLesson.n === l.n && nowLesson.start === l.start;
+    return '<div class="task" style="' + (isNow ? 'border-left:3px solid #76e3c0;padding-left:12px' : '') + '">' +
+      '<b style="width:22px;color:#7f95a9">' + (l.n || '') + '</b>' +
+      '<div style="flex:1"><strong>' + l.subject + '</strong>' +
+      '<div class="muted" style="font-size:11px">' + (l.start || '--:--') + ' - ' + (l.end || '--:--') + (l.room ? ' · lokaal ' + l.room : '') + '</div></div>' +
+      (isNow ? '<span class="pill">nu</span>' : '') +
+    '</div>';
+  }).join('') : '<div class="empty">Nog geen lessen voor ' + AGENDA_LABEL[agendaDay] + '. Plak hieronder je dag uit Magister.</div>';
+
+  mount.innerHTML =
+    '<div class="card" style="padding:20px">' +
+      '<div class="arcade-hud" style="justify-content:flex-start">' + tabs + '</div>' +
+      (nowLesson ? '<p style="margin:8px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
+      '<div style="margin-top:16px">' + rows + '</div>' +
+    '</div>' +
+    '<h3 class="section-title">Dag importeren</h3>' +
+    '<div class="card" style="padding:18px">' +
+      '<p style="font-size:12px">Kopieer je dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245.</p>' +
+      '<textarea id="agendaText" placeholder="1. Natuurkunde 08:30 - 09:15 245&#10;2. Frans 09:15 - 10:00 114"></textarea>' +
+      '<div class="actions">' +
+        '<button class="btn" id="agendaImport">Importeer in ' + AGENDA_LABEL[agendaDay] + '</button>' +
+        '<button class="btn secondary" id="agendaReset">Standaardrooster terug</button>' +
+      '</div>' +
+    '</div>';
+}
+
+document.addEventListener('click', function(e){
+  const t = e.target;
+  if (!t || !t.dataset) return;
+
+  if (t.dataset.agendaDay){
+    agendaDay = t.dataset.agendaDay;
+    agendaRender();
+    return;
+  }
+
+  if (t.id === 'agendaImport'){
+    const ta = document.getElementById('agendaText');
+    const parsed = agendaParse(ta ? ta.value : '');
+    if (!parsed.length){
+      if (typeof notify === 'function') notify('Geen lessen herkend in de tekst');
+      return;
+    }
+    const all = agendaGet();
+    all[agendaDay] = parsed;
+    agendaSet(all);
+    agendaRender();
+    if (typeof notify === 'function') notify(parsed.length + ' lessen in ' + AGENDA_LABEL[agendaDay]);
+    return;
+  }
+
+  if (t.id === 'agendaReset'){
+    const seed = agendaSeed();
+    agendaSet(seed);
+    agendaRender();
+    if (typeof notify === 'function') notify('Standaardrooster teruggezet');
+  }
+});
