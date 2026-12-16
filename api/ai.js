@@ -101,6 +101,21 @@ async function storedGroqKey(token, uid) {
   }
 }
 
+async function sharedGroqKey(token) {
+  try {
+    const r = await fetch(SUPA_URL.replace(/\/$/, '') + '/rest/v1/rpc/ai_shared_key', {
+      method: 'POST',
+      headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    if (!r.ok) return '';
+    const value = await r.json().catch(() => null);
+    return typeof value === 'string' ? value : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Use POST' });
@@ -134,6 +149,7 @@ module.exports = async (req, res) => {
 
   let groqKey = process.env.GROQ_API_KEY || '';
   if (!groqKey) groqKey = await storedGroqKey(token, user.id);
+  if (!groqKey) groqKey = await sharedGroqKey(token);
   const openaiKey = process.env.OPENAI_API_KEY || '';
 
   const chain = [];
