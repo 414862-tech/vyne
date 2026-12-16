@@ -63,4 +63,30 @@
 <script src="social.js"></script>
 <script src="ai.js"></script>
 <script src="games.js"></script>
+
+<nav class="mobile-nav" id="mobileNav">
+  <button data-page="home"><span>&#8962;</span>Home</button>
+  <button data-page="study"><span>&#9636;</span>Study</button>
+  <button data-page="calendar"><span>&#9719;</span>Agenda</button>
+  <button data-page="arcade"><span>&#8961;</span>Arcade</button>
+  <button data-page="ai"><span>&#10033;</span>AI</button>
+</nav>
+<script>
+(function(){
+  function mark(page){
+    document.querySelectorAll('#mobileNav button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.page === page);
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#mobileNav button');
+    if (b) mark(b.dataset.page);
+    var n = e.target.closest && e.target.closest('.nav-item[data-page]');
+    if (n) mark(n.dataset.page);
+  });
+  window.addEventListener('hashchange', function(){
+    mark((location.hash || '#home').replace('#',''));
+  });
+})();
+</script>
 </body></html>
