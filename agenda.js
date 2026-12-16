@@ -69,6 +69,43 @@ function agendaToday(){
   return i === 0 ? null : AGENDA_DAYS[i - 1] || null;
 }
 
+const UIT_KEY = 'agenda_uit';
+
+function agendaDayDate(day){
+  const idx = AGENDA_DAYS.indexOf(day);
+  if (idx < 0) return '';
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7;
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + idx - dow);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function agendaOutMap(){
+  return (typeof saved === 'function' ? saved(UIT_KEY, {}) : {}) || {};
+}
+
+function agendaKey(day, l){
+  return agendaDayDate(day) + '|' + (l.start || '') + '|' + (l.end || '') + '|' + (l.subject || '');
+}
+
+function agendaIsOut(day, l){
+  return !!agendaOutMap()[agendaKey(day, l)];
+}
+
+function agendaToggleOut(day, l){
+  const all = agendaOutMap();
+  const k = agendaKey(day, l);
+  const was = !!all[k];
+
+  if (was) delete all[k];
+  else all[k] = 1;
+
+  if (typeof store === 'function') store(UIT_KEY, all);
+  if (typeof notify === 'function') notify(was ? l.subject + ' staat er weer in' : l.subject + ' valt uit');
+
+  agendaRender();
+}
+
 function agendaNow(day){
   const list = agendaGet()[day] || [];
   const now = new Date();
@@ -76,7 +113,7 @@ function agendaNow(day){
   for (let i = 0; i < list.length; i++){
     const s = agendaMins(list[i].start);
     const e = agendaMins(list[i].end);
-    if (mins >= s && mins < e) return list[i];
+    if (mins >= s && mins < e && !agendaIsOut(day, list[i])) return list[i];
   }
   return null;
 }
@@ -155,25 +192,34 @@ function agendaRender(){
     return '<button class="arcade-chip act" data-agenda-day="' + d + '"' + active + '>' + d.toUpperCase() + isToday + '</button>';
   }).join('');
 
-  const rows = list.length ? list.map(function(l){
-    const isNow = nowLesson && nowLesson.n === l.n && nowLesson.start === l.start;
+  let outCount = 0;
+
+  const rows = list.length ? list.map(function(l, idx){
+    const out = agendaIsOut(agendaDay, l);
+    if (out) outCount++;
+    const isNow = !out && nowLesson && nowLesson.n === l.n && nowLesson.start === l.start;
     return '<div class="task" style="' + (isNow ? 'border-left:3px solid #76e3c0;padding-left:12px' : '') + '">' +
       '<b style="width:22px;color:#7f95a9">' + (l.n || '') + '</b>' +
-      '<div style="flex:1"><strong>' + l.subject + '</strong>' +
+      '<div style="flex:1"><strong style="' + (out ? 'text-decoration:line-through;color:#7f95a9' : '') + '">' + l.subject + '</strong>' +
       '<div class="muted" style="font-size:11px">' + (l.start || '--:--') + ' - ' + (l.end || '--:--') + (l.room ? ' · lokaal ' + l.room : '') + '</div></div>' +
-      (isNow ? '<span class="pill">nu</span>' : '') +
+      (out ? '<span class="pill" style="border-color:#5a3c3c;color:#ffb4a9">uit</span>' : (isNow ? '<span class="pill">nu</span>' : '')) +
+      '<button class="arcade-chip act" data-agenda-out="' + idx + '" style="flex:0 0 auto;margin-left:8px">' + (out ? 'terug' : 'viel uit') + '</button>' +
     '</div>';
   }).join('') : '<div class="empty">Nog geen lessen voor ' + AGENDA_LABEL[agendaDay] + '. Plak hieronder je dag uit Magister.</div>';
 
   mount.innerHTML =
     '<div class="card" style="padding:20px">' +
       '<div class="arcade-hud" style="justify-content:flex-start">' + tabs + '</div>' +
-      (nowLesson ? '<p style="margin:8px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
+      '<p class="muted" style="margin:8px 0 0;font-size:11px">' +
+        (agendaDayDate(agendaDay) || '') +
+        (outCount ? ' · ' + outCount + (outCount === 1 ? ' les valt uit' : ' lessen vallen uit') : ' · geen uitgevallen lessen') +
+      '</p>' +
+      (nowLesson ? '<p style="margin:6px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
       '<div style="margin-top:16px">' + rows + '</div>' +
     '</div>' +
     '<h3 class="section-title">Dag importeren</h3>' +
     '<div class="card" style="padding:18px">' +
-      '<p style="font-size:12px">Kopieer je dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245.</p>' +
+      '<p style="font-size:12px">Kopieer je dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245. Valt er een les uit? Tik op <b>viel uit</b> bij die les; dat geldt alleen voor die datum.</p>' +
       '<textarea id="agendaText" placeholder="1. Natuurkunde 08:30 - 09:15 245&#10;2. Frans 09:15 - 10:00 114"></textarea>' +
       '<div class="actions">' +
         '<button class="btn" id="agendaImport">Importeer in ' + AGENDA_LABEL[agendaDay] + '</button>' +
@@ -185,6 +231,12 @@ function agendaRender(){
 document.addEventListener('click', function(e){
   const t = e.target;
   if (!t || !t.dataset) return;
+
+  if (t.dataset.agendaOut !== undefined){
+    const lesson = (agendaGet()[agendaDay] || [])[Number(t.dataset.agendaOut)];
+    if (lesson) agendaToggleOut(agendaDay, lesson);
+    return;
+  }
 
   if (t.dataset.agendaDay){
     agendaDay = t.dataset.agendaDay;
