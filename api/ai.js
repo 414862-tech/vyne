@@ -1,9 +1,49 @@
 // VYNE AI endpoint (Vercel serverless)
-// Vercel > Settings > Environment Variables:
-//   OPENAI_API_KEY    = je OpenAI key
-//   SUPABASE_URL      = https://jouwproject.supabase.co
-//   SUPABASE_ANON_KEY = je publishable key
-//   AI_MODEL          = optioneel (standaard gpt-4o-mini)
+// Werkt zonder key via een gratis publieke AI-provider.
+// Met key (Vercel > Settings > Environment Variables) gaat die voor:
+//   OPENAI_API_KEY  = OpenAI key
+//   AI_MODEL        = optioneel (standaard gpt-4o-mini)
+//   SUPABASE_URL / SUPABASE_ANON_KEY = optioneel, voor sessiecontrole
+
+const SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
+
+async function askOpenAI(key, clean) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({
+      model: process.env.AI_MODEL || 'gpt-4o-mini',
+      messages: [{ role: 'system', content: SYSTEM }, ...clean],
+      max_tokens: 600
+    })
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = data && data.error && data.error.message ? data.error.message : 'AI provider fout';
+    throw new Error(msg);
+  }
+  return String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
+}
+
+async function askFree(clean) {
+  const r = await fetch('https://text.pollinations.ai/openai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'openai',
+      messages: [{ role: 'system', content: SYSTEM }, ...clean],
+      max_tokens: 600,
+      private: true
+    })
+  });
+  if (!r.ok) throw new Error('Gratis AI tijdelijk niet bereikbaar');
+  const data = await r.json().catch(() => ({}));
+  const out = data && data.choices && data.choices[0] && data.choices[0].message
+    ? String(data.choices[0].message.content || '').trim()
+    : '';
+  if (!out) throw new Error('Gratis AI gaf geen antwoord');
+  return out;
+}
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -14,11 +54,6 @@ module.exports = async (req, res) => {
   const key = process.env.OPENAI_API_KEY;
   const supabaseUrl = process.env.SUPABASE_URL;
   const anon = process.env.SUPABASE_ANON_KEY;
-
-  if (!key) {
-    res.status(500).json({ error: 'OPENAI_API_KEY ontbreekt in Vercel' });
-    return;
-  }
 
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -55,39 +90,18 @@ module.exports = async (req, res) => {
   }));
 
   try {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + key
-      },
-      body: JSON.stringify({
-        model: process.env.AI_MODEL || 'gpt-4o-mini',
-        messages: [
-          {
-            role: 'system',
-            content: 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.'
-          },
-          ...clean
-        ],
-        max_tokens: 600
-      })
-    });
-
-    if (!r.ok) {
-      const info = await r.json().catch(() => ({}));
-      const msg = info && info.error && info.error.message ? info.error.message : 'AI provider fout';
-      res.status(r.status).json({ error: msg });
-      return;
+    let reply = '';
+    if (key) {
+      try {
+        reply = await askOpenAI(key, clean);
+      } catch (e) {
+        reply = await askFree(clean);
+      }
+    } else {
+      reply = await askFree(clean);
     }
-
-    const data = await r.json();
-    const reply = data && data.choices && data.choices[0] && data.choices[0].message
-      ? String(data.choices[0].message.content || '').trim()
-      : '';
-
-    res.status(200).json({ reply });
+    res.status(200).json({ reply, provider: key ? 'openai' : 'free' });
   } catch (e) {
-    res.status(500).json({ error: 'AI niet bereikbaar' });
+    res.status(502).json({ error: e.message || 'AI niet bereikbaar' });
   }
 };
