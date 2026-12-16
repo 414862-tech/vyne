@@ -334,7 +334,7 @@ function agendaVideoSets(file){
             const lessons = agendaParseMerged(txt).filter(function(l){
               return l.start && /[A-Za-z\u00c0-\u00ff]{2,}/.test(l.subject);
             });
-            if (lessons.length >= 2){
+            if (lessons.length >= 3){
               const sig = lessons.map(function(l){ return (l.start || '') + (l.subject || ''); }).join('|');
               const dup = sets.some(function(x){ return x.sig === sig; });
               if (!dup) sets.push({ sig: sig, lessons: lessons });
