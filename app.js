@@ -535,7 +535,7 @@ function render(page='home'){
       'Small games, friendly competition and personal records.',
       `<div class="row" style="margin-bottom:18px">
         <input class="input" id="gameSearch" placeholder="Search games...">
-        <span class="pill" style="flex:0 0 auto">8 games · Live</span>
+        <span class="pill" style="flex:0 0 auto">10 games · Live</span>
       </div>
       <div class="game-grid" id="gameGrid">${gameCards()}</div>`
     );
@@ -744,7 +744,9 @@ function gameCards(){
     ['Space Invaders','Defend your base','👾','invaders'],
     ['Block Drop','Stack falling blocks','▦','blocks'],
     ['VYNE Dash','Jump through a geometric course','◇','dash'],
-    ['Word Challenge','A quick word puzzle','Aa','word']
+    ['Word Challenge','A quick word puzzle','Aa','word'],
+    ['Breakout','Breek alle blokken','▤','breakout'],
+    ['VYNE Bird','Fladder door de buizen','◆','bird']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
       <div class="game-art">${g[2]}</div>
@@ -984,6 +986,8 @@ function startGame(type){
     invaders:'Space Invaders',
     blocks:'Block Drop',
     dash:'VYNE Dash',
+    breakout:'Breakout',
+    bird:'VYNE Bird',
     word:'Word Challenge'
   };
 
@@ -1009,6 +1013,8 @@ function startGame(type){
   else if(type==='invaders')invadersGame(m);
   else if(type==='blocks')blocksGame(m);
   else if(type==='dash')dashGame(m);
+  else if(type==='breakout')breakoutGame(m);
+  else if(type==='bird')birdGame(m);
   else{
     m.innerHTML=`
       <div class="stat">Coming next</div>
