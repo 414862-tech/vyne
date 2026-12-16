@@ -98,6 +98,26 @@ function agendaDayHead(line){
   return { day: AGENDA_DAY_WORDS[m[1]], rest: String(line).trim().slice(m[0].length) };
 }
 
+function agendaParseMerged(text){
+  const buf = [];
+
+  String(text || '').split(/\r?\n/).forEach(function(raw){
+    const line = raw.trim();
+    if (!line) return;
+    if (!/[a-zA-Z]{2,}/.test(line) && !/\d{1,2}[:.]\d{2}/.test(line)) return;
+
+    const last = buf[buf.length - 1];
+    const timeLine = /\d{1,2}[:.]\d{2}/.test(line);
+    if (timeLine && last && !/\d{1,2}[:.]\d{2}/.test(last)){
+      buf[buf.length - 1] = last + ' ' + line;
+    } else {
+      buf.push(line);
+    }
+  });
+
+  return agendaParse(buf.join('\n'));
+}
+
 function agendaParseWeek(text){
   const out = { ma: [], di: [], wo: [], do: [], vr: [] };
   let current = null;
@@ -311,7 +331,7 @@ function agendaVideoSets(file){
           if (st) st.textContent = 'Filmpje lezen... frame ' + (i + 1) + ' van ' + frames.length;
           return worker.recognize(frames[i]).then(function(out){
             const txt = String((out && out.data && out.data.text) || '');
-            const lessons = agendaParse(txt).filter(function(l){
+            const lessons = agendaParseMerged(txt).filter(function(l){
               return l.start && /[A-Za-z\u00c0-\u00ff]{2,}/.test(l.subject);
             });
             if (lessons.length >= 2){
