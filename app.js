@@ -279,6 +279,20 @@ function setAuthMode(mode){
   document.getElementById('authMessage').className='auth-message';
 }
 
+function initialPage(){
+  let p='home';
+
+  try{
+    const h=(location.hash||'').replace('#','');
+    if(h && titles[h]) return h;
+
+    const last=localStorage.getItem('vyne_page');
+    if(last && titles[last]) p=last;
+  }catch(e){}
+
+  return p;
+}
+
 function showWorkspace(){
   const panel=document.getElementById('vyneAuth');
   if(panel)panel.style.display='none';
@@ -286,7 +300,7 @@ function showWorkspace(){
   const logout=document.getElementById('vyneLogout');
   if(logout)logout.style.display='block';
 
-  render('home');
+  render(initialPage());
 
   if(typeof afterLogin==='function'){
     afterLogin().catch(err=>console.warn('VYNE sync:',err));
@@ -454,6 +468,11 @@ document.addEventListener('submit',async e=>{
 
 function render(page='home'){
   current=page;
+
+  try{
+    localStorage.setItem('vyne_page', page);
+    if(location.hash !== '#'+page) history.replaceState(null,'','#'+page);
+  }catch(e){}
 
   if(page!=='social' && page!=='groups' && typeof activeConv!=='undefined'){
     activeConv=null;
