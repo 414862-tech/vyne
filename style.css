@@ -31,7 +31,212 @@
 .arcade-chip{border:1px solid #24405a;background:#0d1e2e;color:#9fb6c8;border-radius:999px;padding:7px 13px;font-size:11px;letter-spacing:.4px}
 .arcade-chip b{color:#76e3c0;margin-left:5px;font-family:'Space Grotesk'}
 .arcade-chip.act{cursor:pointer;color:#dff7ee}
-.arcade-chip.act:hover{border-color:#76e3c0;color:#76e3c0}
+.arcade-chip.act:hover{border-color:#76e3c0}
 .game-stage .game-controls{gap:10px;margin-top:14px}
 .game-stage .game-controls .btn{padding:11px 18px;min-width:54px}
 @media(max-width:620px){.game-art{height:96px;font-size:32px}.game-info{padding:13px}.game-stage{padding:12px}.arcade-chip{padding:6px 10px}}
+
+
+/* ============================================================
+   VYNE THEME 3 — premium midnight (override-laag)
+   ============================================================ */
+
+:root{
+  --bg:#060e18;
+  --bg-soft:#0a1524;
+  --panel:#0c1a2a;
+  --panel2:#112236;
+  --line:#1b3247;
+  --line-soft:#16283a;
+  --text:#eaf4fb;
+  --muted:#8aa0b4;
+  --mint:#76e3c0;
+  --mint2:#b7f7e3;
+  --gold:#e8c877;
+  --radius:20px;
+  --shadow-sm:0 2px 8px #02090f66;
+  --shadow-md:0 18px 40px #020a1299;
+  --shadow-lg:0 30px 70px #01070dcc;
+  --ring:0 0 0 2px #76e3c055,0 0 0 5px #76e3c01f;
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(900px 500px at 12% -8%, #123c4766, transparent 60%),
+    radial-gradient(800px 460px at 92% 4%, #102c4455, transparent 62%),
+    linear-gradient(180deg,#060e18,#050b13 60%,#04090f);
+  background-attachment:fixed;
+  font-size:14.5px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:#76e3c033;color:#eafff7}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#050c14}
+*::-webkit-scrollbar-thumb{background:#1b3247;border-radius:99px;border:2px solid #050c14}
+*::-webkit-scrollbar-thumb:hover{background:#2a4d68}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:10px}
+
+/* ---------- sidebar ---------- */
+.sidebar{
+  width:252px;
+  background:linear-gradient(180deg,#08131fdd,#060f1af2);
+  backdrop-filter:blur(14px);
+  border-right:1px solid #14263a;
+  padding:24px 14px 18px;
+}
+.brand{
+  font-size:20px;letter-spacing:3px;padding:0 10px 30px;color:#f2fbff;
+}
+.brand-mark{
+  width:32px;height:32px;border-radius:11px;
+  background:linear-gradient(145deg,#8df0d0,#3fae91);
+  box-shadow:0 6px 18px #76e3c033,inset 0 1px 0 #ffffff55;
+  color:#06231c;
+}
+.workspace-label{color:#5d778c;letter-spacing:2px}
+.nav-item{
+  border-radius:12px;padding:11px 13px;color:#93a8bb;
+  transition:background .16s ease,color .16s ease,transform .16s ease;
+  position:relative;
+}
+.nav-item span{color:#7d95a9}
+.nav-item:hover{background:#0f2135;color:#eaf6ff}
+.nav-item.active{
+  background:linear-gradient(90deg,#12363a,#0f2437 70%);
+  color:#f4fffb;
+  box-shadow:inset 0 0 0 1px #1c3f4a,0 6px 18px #010a1180;
+}
+.nav-item.active:before{
+  content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--mint);box-shadow:0 0 12px #76e3c0aa;
+}
+.nav-item.active span{color:var(--mint)}
+.subnav button{border-radius:9px}
+.subnav button.selected{background:#0f2a2f;color:var(--mint)}
+.user-mini{border-top:1px solid #14263a;padding-top:16px}
+.avatar{
+  background:linear-gradient(145deg,#8af0ce,#2f8d7a);
+  box-shadow:0 6px 16px #0a1f1a99,inset 0 1px 0 #ffffff44;
+}
+
+/* ---------- topbar ---------- */
+.topbar{
+  height:64px;border-bottom:1px solid #14263a;
+  background:#060e1899;backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:4;
+}
+.crumb{font-size:12px;letter-spacing:.3px}
+.crumb b{color:#f0f9ff}
+.icon-btn,.mobile-menu{
+  border:1px solid #1c3348;background:#0b1927;border-radius:11px;
+  transition:border-color .16s ease,background .16s ease;
+}
+.icon-btn:hover,.mobile-menu:hover{border-color:#2b5a66;background:#0f2233}
+.status-dot{box-shadow:0 0 14px #76e3c0cc}
+
+/* ---------- layout ---------- */
+.content{padding:38px 40px 46px}
+.hero{margin-bottom:26px;align-items:flex-end}
+.hero h1{
+  font:600 clamp(28px,4vw,42px) 'Space Grotesk';letter-spacing:-1.6px;
+  background:linear-gradient(120deg,#ffffff,#bfe9dd 70%,#8ad7c2);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{font-size:14px;color:#93a8bb}
+.eyebrow{color:var(--mint);letter-spacing:2.4px;font-size:10px}
+.section-title{font:600 17px 'Space Grotesk';letter-spacing:-.2px;margin:32px 0 14px}
+
+/* ---------- cards ---------- */
+.card{
+  background:linear-gradient(160deg,#0d1e30,#0a1624 75%);
+  border:1px solid #16293c;
+  box-shadow:var(--shadow-sm),inset 0 1px 0 #ffffff08;
+  transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.card:hover{border-color:#1f3d54;box-shadow:var(--shadow-md),inset 0 1px 0 #ffffff0a}
+.card h2,.card h3{letter-spacing:-.2px;color:#f2faff}
+.welcome{
+  min-height:236px;
+  background:
+    radial-gradient(620px 320px at 88% 8%, #1a655a66, transparent 58%),
+    linear-gradient(125deg,#0e2438,#0a1725 72%);
+  border:1px solid #1a3b43;
+  box-shadow:var(--shadow-md),inset 0 1px 0 #ffffff0d;
+}
+.welcome:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);
+  background-size:34px 34px;mask-image:radial-gradient(circle at 78% 18%,#000,transparent 72%);
+}
+.welcome h2{font-size:28px;letter-spacing:-.8px;max-width:520px}
+.welcome p{color:#9db2c3}
+.stat{font:600 27px 'Space Grotesk';letter-spacing:-.6px;color:#f4fffb}
+.stat-label{color:#7f95a9;letter-spacing:.4px}
+
+/* ---------- buttons ---------- */
+.btn{
+  border-radius:11px;padding:11px 16px;font-weight:700;letter-spacing:.2px;
+  background:linear-gradient(180deg,#8ff0d4,#63d6b6);
+  color:#062018;border:1px solid #a9f7e2;
+  box-shadow:0 8px 22px #76e3c029,inset 0 1px 0 #ffffff88;
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 12px 26px #76e3c03d}
+.btn:active{transform:translateY(0)}
+.btn.secondary{
+  background:linear-gradient(180deg,#12283c,#0e1f30);
+  color:#dcebf5;border:1px solid #23415a;box-shadow:none;
+}
+.btn.secondary:hover{border-color:#2e5f70;color:#f2fbff;background:linear-gradient(180deg,#16324a,#102437)}
+.btn.ghost{background:#0d2028;border:1px solid #2a5a51;color:var(--mint)}
+.btn.ghost:hover{background:#123029}
+
+/* ---------- forms ---------- */
+.input,textarea,select{
+  background:#081520;border:1px solid #1b3246;border-radius:12px;
+  padding:12px 14px;color:#eaf4fb;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.input::placeholder,textarea::placeholder{color:#5f7789}
+.input:focus,textarea:focus,select:focus{
+  border-color:#3f8d7e;background:#0a1a27;box-shadow:var(--ring);outline:none;
+}
+
+/* ---------- lists / rows ---------- */
+.feature-row{border-bottom:1px solid #122335;padding:13px 0}
+.feature-icon{
+  background:linear-gradient(150deg,#12303a,#0f2233);
+  border:1px solid #1c3d47;color:var(--mint);
+}
+.feature-row small{color:#7e94a8}
+.task{border-bottom:1px solid #122335}
+.pill,.date-chip{
+  background:#0b1a28;border:1px solid #1b3348;color:#a4bacd;letter-spacing:.3px;
+}
+.empty{border:1px dashed #20415a;background:#08141f;color:#7f95a9}
+
+/* ---------- feedback ---------- */
+.toast{
+  background:linear-gradient(180deg,#e6fff5,#c9f7e6);
+  color:#06231c;box-shadow:var(--shadow-md);border:1px solid #a9f7e2;
+  border-radius:12px;letter-spacing:.2px;
+}
+
+/* ---------- motion & small screens ---------- */
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(max-width:850px){
+  .content{padding:28px 22px 40px}
+  .card{border-radius:16px}
+}
+@media(max-width:620px){
+  .content{padding:24px 15px 34px}
+  .topbar{height:58px}
+  .hero h1{letter-spacing:-1px}
+  .welcome{min-height:200px}
+  .welcome h2{font-size:23px}
+  .btn{padding:11px 14px}
+}
