@@ -216,8 +216,9 @@ function agendaParseWeek(text){
   const empty = ['ma', 'di', 'wo', 'do', 'vr'].every(function(d){ return !out[d].length; });
 
   // screenshot van één dag heeft geen dagkop: gebruik de dag die open staat
-  if (empty && agendaDay){
-    out[agendaDay] = agendaParse(String(text || ''));
+  if (empty){
+    const fallbackDay = agendaDay || agendaToday();
+    if (fallbackDay) out[fallbackDay] = agendaParse(String(text || ''));
   }
 
   ['ma', 'di', 'wo', 'do', 'vr'].forEach(function(d){
