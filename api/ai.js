@@ -1,22 +1,24 @@
 // VYNE AI endpoint (Vercel serverless)
-// Key-volgorde: GROQ_API_KEY (env) -> key uit Supabase (tabel ai_keys, alleen van jou) -> OPENAI_API_KEY (env) -> gratis provider.
-// De key staat dus nooit in deze publieke repo; hij wordt per verzoek met jouw sessie opgehaald.
+// Key: GROQ_API_KEY (env) of de key uit tabel ai_keys van de ingelogde gebruiker.
+// Modellen: openai/gpt-oss-120b -> openai/gpt-oss-20b -> qwen/qwen3.8-27b -> gratis provider.
 
 const SUPA_URL = process.env.SUPABASE_URL || 'https://rfegnmyjbpptpxpevpie.supabase.co';
 const SUPA_ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_3oLNhN5CDn7hZ_6Tww3p6A_HkiJsRue';
 
 const SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
 
-async function chatCompletion(url, key, model, clean) {
+async function chatCompletion(url, key, model, clean, extra) {
+  const body = Object.assign({
+    model: model,
+    messages: [{ role: 'system', content: SYSTEM }, ...clean],
+    max_tokens: 1024,
+    temperature: 0.6
+  }, extra || {});
+
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({
-      model: model,
-      messages: [{ role: 'system', content: SYSTEM }, ...clean],
-      max_tokens: 600,
-      temperature: 0.6
-    })
+    body: JSON.stringify(body)
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -26,13 +28,22 @@ async function chatCompletion(url, key, model, clean) {
   return String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
 }
 
-function askGroq(key, clean) {
-  return chatCompletion(
-    'https://api.groq.com/openai/v1/chat/completions',
-    key,
-    process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    clean
-  );
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+
+async function askGroq(key, clean) {
+  const models = process.env.GROQ_MODEL ? [process.env.GROQ_MODEL] : GROQ_MODELS;
+  let lastErr = null;
+  for (const model of models) {
+    try {
+      const out = await chatCompletion(GROQ_URL, key, model, clean, { reasoning_effort: 'low', max_tokens: 1024 });
+      if (out) return out;
+      lastErr = new Error('leeg antwoord van ' + model);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('Geen Groq-model beschikbaar');
 }
 
 function askOpenAI(key, clean) {
@@ -51,7 +62,7 @@ async function askFree(clean) {
     body: JSON.stringify({
       model: 'openai',
       messages: [{ role: 'system', content: SYSTEM }, ...clean],
-      max_tokens: 600,
+      max_tokens: 800,
       private: true
     })
   });
@@ -65,11 +76,15 @@ async function askFree(clean) {
 }
 
 async function currentUser(token) {
-  const r = await fetch(SUPA_URL.replace(/\/$/, '') + '/auth/v1/user', {
-    headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token }
-  });
-  if (!r.ok) return null;
-  return r.json().catch(() => null);
+  try {
+    const r = await fetch(SUPA_URL.replace(/\/$/, '') + '/auth/v1/user', {
+      headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token }
+    });
+    if (!r.ok) return null;
+    return await r.json().catch(() => null);
+  } catch (e) {
+    return null;
+  }
 }
 
 async function storedGroqKey(token, uid) {
@@ -102,7 +117,7 @@ module.exports = async (req, res) => {
 
   const user = await currentUser(token);
   if (!user || !user.id) {
-    res.status(401).json({ error: 'Sessie ongeldig' });
+    res.status(401).json({ error: 'Sessie ongeldig, log opnieuw in' });
     return;
   }
 
@@ -127,16 +142,16 @@ module.exports = async (req, res) => {
   chain.push(['free', () => askFree(clean)]);
 
   const errors = [];
-  for (const [name, run] of chain) {
+  for (const item of chain) {
     try {
-      const reply = await run();
+      const reply = await item[1]();
       if (reply) {
-        res.status(200).json({ reply, provider: name });
+        res.status(200).json({ reply: reply, provider: item[0] });
         return;
       }
-      errors.push(name + ': leeg antwoord');
+      errors.push(item[0] + ': leeg antwoord');
     } catch (e) {
-      errors.push(name + ': ' + (e.message || 'fout'));
+      errors.push(item[0] + ': ' + (e.message || 'fout'));
     }
   }
 
