@@ -223,6 +223,107 @@ function agendaLoadTess(){
   return agendaTess;
 }
 
+function agendaGray(c){
+  const x = c.getContext('2d');
+  const d = x.getImageData(0, 0, c.width, c.height);
+  const px = d.data;
+
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < px.length; i += 164){
+    sum += (px[i] + px[i + 1] + px[i + 2]) / 3;
+    n++;
+  }
+  const invert = (sum / Math.max(n, 1)) < 110;
+
+  for (let i = 0; i < px.length; i += 4){
+    let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    if (invert) g = 255 - g;
+    px[i] = px[i + 1] = px[i + 2] = g;
+  }
+
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
+function agendaVideoFrames(file, count){
+  return new Promise(function(resolve, reject){
+    const v = document.createElement('video');
+    v.muted = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.preload = 'auto';
+
+    const url = URL.createObjectURL(file);
+    v.src = url;
+
+    v.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error('Filmpje niet te openen'));
+    };
+
+    v.onloadedmetadata = function(){
+      const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 8;
+      const n = Math.min(count || 10, 10);
+      const frames = [];
+
+      const next = function(i){
+        if (i >= n){
+          URL.revokeObjectURL(url);
+          resolve(frames);
+          return;
+        }
+        const t = Math.min(dur * (i + 0.5) / n, Math.max(dur - 0.1, 0));
+        const onSeek = function(){
+          v.removeEventListener('seeked', onSeek);
+          const scale = Math.min(2, Math.max(1, 1000 / Math.max(v.videoWidth || 1, 1)));
+          const c = document.createElement('canvas');
+          c.width = Math.round((v.videoWidth || 720) * scale);
+          c.height = Math.round((v.videoHeight || 1280) * scale);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          frames.push(agendaGray(c));
+          next(i + 1);
+        };
+        v.addEventListener('seeked', onSeek);
+        try { v.currentTime = t; } catch (e){ next(i + 1); }
+      };
+
+      next(0);
+    };
+  });
+}
+
+function agendaVideoSets(file){
+  return agendaLoadTess().then(function(T){
+    return T.createWorker('nld').then(function(worker){
+      return agendaVideoFrames(file, 10).then(function(frames){
+        const sets = [];
+        const st = document.getElementById('agendaOcrStatus');
+
+        const step = function(i){
+          if (i >= frames.length){
+            worker.terminate();
+            return sets;
+          }
+          if (st) st.textContent = 'Filmpje lezen... frame ' + (i + 1) + ' van ' + frames.length;
+          return worker.recognize(frames[i]).then(function(out){
+            const txt = String((out && out.data && out.data.text) || '');
+            const lessons = agendaParse(txt).filter(function(l){ return l.start; });
+            if (lessons.length >= 2){
+              const sig = lessons.map(function(l){ return (l.start || '') + (l.subject || ''); }).join('|');
+              const dup = sets.some(function(x){ return x.sig === sig; });
+              if (!dup) sets.push({ sig: sig, lessons: lessons });
+            }
+            return step(i + 1);
+          });
+        };
+
+        return step(0);
+      });
+    });
+  });
+}
+
 function agendaPrepImage(file){
   return new Promise(function(resolve, reject){
     const img = new Image();
@@ -236,26 +337,8 @@ function agendaPrepImage(file){
       c.height = h;
       const x = c.getContext('2d');
       x.drawImage(img, 0, 0, w, h);
-      const d = x.getImageData(0, 0, w, h);
-      const px = d.data;
-
-      let sum = 0;
-      let n = 0;
-      for (let i = 0; i < px.length; i += 164){
-        sum += (px[i] + px[i + 1] + px[i + 2]) / 3;
-        n++;
-      }
-      const invert = (sum / Math.max(n, 1)) < 110;
-
-      for (let i = 0; i < px.length; i += 4){
-        let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-        if (invert) g = 255 - g;
-        px[i] = px[i + 1] = px[i + 2] = g;
-      }
-
-      x.putImageData(d, 0, 0);
       URL.revokeObjectURL(url);
-      resolve(c);
+      resolve(agendaGray(c));
     };
     img.onerror = function(){
       URL.revokeObjectURL(url);
@@ -297,6 +380,36 @@ function agendaOcrRun(file){
   });
 }
 
+function agendaVideoRun(file){
+  const st = document.getElementById('agendaOcrStatus');
+  const set = function(m){ if (st) st.textContent = m; };
+  set('Filmpje openen...');
+
+  agendaVideoSets(file).then(function(sets){
+    if (!sets.length){
+      set('Geen rooster herkend in het filmpje. Neem op dat je door de dagen scrolt, zonder iets anders in beeld.');
+      return;
+    }
+
+    const all = agendaGet();
+    const days = AGENDA_DAYS.slice(0, Math.min(AGENDA_DAYS.length, sets.length));
+    days.forEach(function(d, i){
+      all[d] = sets[i].lessons.map(function(l, idx){
+        return { n: String(idx + 1), subject: l.subject, start: l.start, end: l.end, room: l.room };
+      });
+    });
+
+    agendaSet(all);
+    agendaRender();
+
+    let total = 0;
+    days.forEach(function(d){ total += all[d].length; });
+    if (typeof notify === 'function') notify(total + ' lessen over ' + days.length + ' dagen uit je filmpje');
+  }).catch(function(err){
+    set('Filmpje uitlezen mislukt: ' + (err && err.message ? err.message : 'onbekend'));
+  });
+}
+
 function agendaRender(){
   const mount = document.getElementById('agendaMount');
   if (!mount) return;
@@ -331,9 +444,8 @@ function agendaRender(){
       '</div>'
     : '<div class="card" style="padding:20px">' +
         '<h3 class="section-title" style="margin-top:0">Zet je eigen rooster</h3>' +
-        '<p class="muted" style="font-size:12px;margin:0 0 12px">Iedereen vult zijn eigen rooster in. Upload een screenshot van je Magister-week of plak de tekst eronder. Daarna staat je rooster in je account en op elk toestel.</p>' +
-        '<video src="/rooster-uitleg.mp4" autoplay muted loop playsinline style="width:100%;max-width:420px;border-radius:14px;display:block;background:#0b1727"></video>' +
-        '<p class="muted" style="font-size:11px;margin:10px 0 0">1. Screenshot maken · 2. Screenshot uitlezen · 3. Klaar</p>' +
+        '<p class="muted" style="font-size:12px;margin:0 0 12px">Iedereen vult zijn eigen rooster in. Upload een filmpje waarin je door je Magister-week scrolt, of een screenshot, of plak de tekst. Daarna staat je rooster in je account en op elk toestel.</p>' +
+        '<p class="muted" style="font-size:11px;margin:0">1. Filmpje van je week · 2. Filmpje uitlezen · 3. Klaar</p>' +
       '</div>';
 
   mount.innerHTML = top +
@@ -344,8 +456,10 @@ function agendaRender(){
       '<div class="actions">' +
         '<button class="btn" id="agendaWeekImport">Importeer hele week</button>' +
         '<button class="btn secondary" id="agendaShot">Screenshot uitlezen</button>' +
+        '<button class="btn secondary" id="agendaVid">Filmpje uitlezen</button>' +
       '</div>' +
       '<input id="agendaShotInput" type="file" accept="image/*" style="display:none">' +
+      '<input id="agendaVidInput" type="file" accept="video/*" style="display:none">' +
       '<p id="agendaOcrStatus" class="muted" style="font-size:11px;margin:8px 0 0"></p>' +
     '</div>' +
 
@@ -358,6 +472,16 @@ function agendaRender(){
         '<button class="btn secondary" id="agendaReset">Rooster wissen</button>' +
       '</div>' +
     '</div>';
+
+  const vidInput = document.getElementById('agendaVidInput');
+  if (vidInput){
+    vidInput.onchange = function(){
+      const f = vidInput.files && vidInput.files[0];
+      if (!f) return;
+      agendaVideoRun(f);
+      vidInput.value = '';
+    };
+  }
 
   const shotInput = document.getElementById('agendaShotInput');
   if (shotInput){
@@ -382,6 +506,12 @@ document.addEventListener('click', function(e){
 
   if (t.id === 'agendaShot'){
     const inp = document.getElementById('agendaShotInput');
+    if (inp) inp.click();
+    return;
+  }
+
+  if (t.id === 'agendaVid'){
+    const inp = document.getElementById('agendaVidInput');
     if (inp) inp.click();
     return;
   }
