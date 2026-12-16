@@ -527,6 +527,9 @@ function render(page='home'){
       </div>`
     );
 
+  }else if(page==='calendar'){
+    agendaPage();
+
   }else if(page==='study'){
     studyPage();
 
