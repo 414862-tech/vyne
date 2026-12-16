@@ -788,7 +788,8 @@ function gameCards(){
     ['Breakout','Breek alle blokken','▤','breakout'],
     ['VYNE Bird','Fladder door de buizen','◆','bird'],
     ['Schaak','Tegen de computer','♞','chess'],
-    ['Sudoku','Lossen op drie niveaus','9','sudoku']
+    ['Sudoku','Lossen op drie niveaus','9','sudoku'],
+    ['Samen spelen','Live duel met een vriend via roomcode','⚔','duel']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
       <div class="game-art">${g[2]}</div>
@@ -1032,6 +1033,7 @@ function startGame(type){
     bird:'VYNE Bird',
     chess:'Schaak',
     sudoku:'Sudoku',
+    duel:'Samen spelen',
     word:'Word Challenge'
   };
 
@@ -1057,6 +1059,7 @@ function startGame(type){
   else if(type==='invaders')invadersGame(m);
   else if(type==='blocks')blocksGame(m);
   else if(type==='dash')dashGame(m);
+  else if(type==='duel')duelGame(m);
   else if(type==='breakout')breakoutGame(m);
   else if(type==='bird')birdGame(m);
   else if(type==='chess'&&typeof chessGame==='function')chessGame(m);
