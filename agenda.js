@@ -113,6 +113,7 @@ function agendaParse(text){
 }
 
 let agendaDay = null;
+let agendaTick = null;
 
 function agendaPage(){
   if (!agendaDay) agendaDay = agendaToday() || 'ma';
@@ -125,6 +126,19 @@ function agendaPage(){
   );
 
   agendaRender();
+
+  clearInterval(agendaTick);
+  agendaTick = setInterval(function(){
+    if (current !== 'calendar' || !document.getElementById('agendaMount')){
+      clearInterval(agendaTick);
+      agendaTick = null;
+      return;
+    }
+    const box = document.getElementById('agendaText');
+    if (document.activeElement && document.activeElement.id === 'agendaText') return;
+    if (box && box.value.trim()) return;
+    agendaRender();
+  }, 30000);
 }
 
 function agendaRender(){
