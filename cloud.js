@@ -357,3 +357,24 @@ document.addEventListener('click', e => {
     notify('Code gekopieerd');
   }
 });
+
+
+/* ---------- sync: trek vers bij focus en bij terugkomst ---------- */
+let vyneFocusTimer = null;
+function vyneSyncNow(){
+  if (typeof pullCloud !== 'function') return;
+  if (typeof currentUser === 'undefined' || !currentUser) return;
+  clearTimeout(vyneFocusTimer);
+  vyneFocusTimer = setTimeout(function(){
+    pullCloud().then(function(){
+      const chip = document.getElementById('syncChip');
+      if (chip) chip.textContent = 'gesynct';
+    }).catch(function(){});
+  }, 600);
+}
+
+window.addEventListener('focus', vyneSyncNow);
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) vyneSyncNow();
+});
+window.addEventListener('online', vyneSyncNow);
