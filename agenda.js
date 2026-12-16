@@ -196,12 +196,32 @@ function agendaParseWeek(text){
       return;
     }
 
-    if (current) buffer.push(line);
+    if (current){
+      // ruis uit screenshots (losse tekens, statusbalk) overslaan
+      if (!/[a-zA-Z]{2,}/.test(line) && !/\d{1,2}[:.]\d{2}/.test(line)) return;
+
+      // OCR zet vak en tijd vaak op twee regels: plak ze aan elkaar
+      const last = buffer[buffer.length - 1];
+      const timeLine = /\d{1,2}[:.]\d{2}/.test(line);
+      if (timeLine && last && !/\d{1,2}[:.]\d{2}/.test(last)){
+        buffer[buffer.length - 1] = last + ' ' + line;
+      } else {
+        buffer.push(line);
+      }
+    }
   });
 
   flush();
 
+  const empty = ['ma', 'di', 'wo', 'do', 'vr'].every(function(d){ return !out[d].length; });
+
+  // screenshot van één dag heeft geen dagkop: gebruik de dag die open staat
+  if (empty && agendaDay){
+    out[agendaDay] = agendaParse(String(text || ''));
+  }
+
   ['ma', 'di', 'wo', 'do', 'vr'].forEach(function(d){
+    out[d] = out[d].filter(function(l){ return l && l.start; });
     out[d].forEach(function(l, i){ l.n = String(i + 1); });
   });
 
@@ -235,6 +255,113 @@ function agendaPage(){
     if (box && box.value.trim()) return;
     agendaRender();
   }, 30000);
+}
+
+function agendaApplyWeek(text){
+  const week = agendaParseWeek(text);
+  let total = 0;
+  let days = 0;
+  AGENDA_DAYS.forEach(function(d){
+    if (week[d].length){ days++; total += week[d].length; }
+  });
+  if (!total) return { total: 0, days: 0 };
+  const all = agendaGet();
+  AGENDA_DAYS.forEach(function(d){ if (week[d].length) all[d] = week[d]; });
+  agendaSet(all);
+  agendaRender();
+  return { total: total, days: days };
+}
+
+let agendaTess = null;
+
+function agendaLoadTess(){
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (agendaTess) return agendaTess;
+  agendaTess = new Promise(function(resolve, reject){
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload = function(){
+      if (window.Tesseract) resolve(window.Tesseract);
+      else reject(new Error('OCR niet geladen'));
+    };
+    sc.onerror = function(){ reject(new Error('OCR niet geladen')); };
+    document.head.appendChild(sc);
+  });
+  return agendaTess;
+}
+
+function agendaPrepImage(file){
+  return new Promise(function(resolve, reject){
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function(){
+      const scale = Math.min(3, Math.max(1, 1500 / Math.max(img.width, 1)));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h);
+      const px = d.data;
+
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < px.length; i += 164){
+        sum += (px[i] + px[i + 1] + px[i + 2]) / 3;
+        n++;
+      }
+      const invert = (sum / Math.max(n, 1)) < 110;
+
+      for (let i = 0; i < px.length; i += 4){
+        let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if (invert) g = 255 - g;
+        px[i] = px[i + 1] = px[i + 2] = g;
+      }
+
+      x.putImageData(d, 0, 0);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error('Afbeelding niet te openen'));
+    };
+    img.src = url;
+  });
+}
+
+function agendaOcrFile(file){
+  return agendaPrepImage(file).then(function(canvas){
+    return agendaLoadTess().then(function(T){
+      return T.createWorker('nld').then(function(worker){
+        return worker.recognize(canvas).then(function(out){
+          worker.terminate();
+          return String((out && out.data && out.data.text) || '');
+        });
+      });
+    });
+  });
+}
+
+function agendaOcrRun(file){
+  const st = document.getElementById('agendaOcrStatus');
+  const set = function(m){ if (st) st.textContent = m; };
+  set('Screenshot lezen... dit duurt ongeveer 10 seconden');
+
+  agendaOcrFile(file).then(function(text){
+    const ta = document.getElementById('agendaWeek');
+    if (ta) ta.value = text;
+    const r = agendaApplyWeek(text);
+    if (!r.total){
+      set('Geen lessen herkend. Maak een scherpere screenshot of plak de tekst.');
+      return;
+    }
+    if (typeof notify === 'function') notify(r.total + ' lessen over ' + r.days + ' dagen uit je screenshot');
+  }).catch(function(err){
+    set('Uitlezen mislukt: ' + (err && err.message ? err.message : 'onbekend') + '. Plak de tekst dan even.');
+  });
 }
 
 function agendaRender(){
@@ -282,7 +409,10 @@ function agendaRender(){
       '<textarea id="agendaWeek" placeholder="maandag&#10;1. Nederlands 08:30 - 09:15 027&#10;2. Frans 09:15 - 10:00 114&#10;dinsdag&#10;1. Wiskunde 08:30 - 09:15 012"></textarea>' +
       '<div class="actions">' +
         '<button class="btn" id="agendaWeekImport">Importeer hele week</button>' +
+        '<button class="btn secondary" id="agendaShot">Screenshot uitlezen</button>' +
       '</div>' +
+      '<input id="agendaShotInput" type="file" accept="image/*" style="display:none">' +
+      '<p id="agendaOcrStatus" class="muted" style="font-size:11px;margin:8px 0 0"></p>' +
     '</div>' +
 
     '<h3 class="section-title">Dag importeren</h3>' +
@@ -294,6 +424,16 @@ function agendaRender(){
         '<button class="btn secondary" id="agendaReset">Standaardrooster terug</button>' +
       '</div>' +
     '</div>';
+
+  const shotInput = document.getElementById('agendaShotInput');
+  if (shotInput){
+    shotInput.onchange = function(){
+      const f = shotInput.files && shotInput.files[0];
+      if (!f) return;
+      agendaOcrRun(f);
+      shotInput.value = '';
+    };
+  }
 }
 
 document.addEventListener('click', function(e){
@@ -312,22 +452,20 @@ document.addEventListener('click', function(e){
     return;
   }
 
+  if (t.id === 'agendaShot'){
+    const inp = document.getElementById('agendaShotInput');
+    if (inp) inp.click();
+    return;
+  }
+
   if (t.id === 'agendaWeekImport'){
     const ta = document.getElementById('agendaWeek');
-    const week = agendaParseWeek(ta ? ta.value : '');
-    let total = 0;
-    AGENDA_DAYS.forEach(function(d){ total += week[d].length; });
-
-    if (!total){
+    const r = agendaApplyWeek(ta ? ta.value : '');
+    if (!r.total){
       if (typeof notify === 'function') notify('Geen lessen herkend. Zet de dagen erboven.');
       return;
     }
-
-    const all = agendaGet();
-    AGENDA_DAYS.forEach(function(d){ if (week[d].length) all[d] = week[d]; });
-    agendaSet(all);
-    agendaRender();
-    if (typeof notify === 'function') notify(total + ' lessen over ' + AGENDA_DAYS.filter(function(d){ return week[d].length; }).length + ' dagen ingeladen');
+    if (typeof notify === 'function') notify(r.total + ' lessen over ' + r.days + ' dagen ingeladen');
     return;
   }
 
