@@ -240,3 +240,31 @@ body{
   .welcome h2{font-size:23px}
   .btn{padding:11px 14px}
 }
+
+
+/* ---------- theme 3.1: duidelijk zichtbare laag ---------- */
+body{
+  background:
+    radial-gradient(1100px 620px at 8% -10%, #17505a66, transparent 62%),
+    radial-gradient(900px 520px at 96% 2%, #123a5a55, transparent 60%),
+    radial-gradient(700px 700px at 60% 110%, #0d3a3433, transparent 65%),
+    linear-gradient(180deg,#050c15,#04090f 65%,#03070b);
+}
+.sidebar{background:linear-gradient(180deg,#071320f2,#050c16fa)}
+.nav-item{border-radius:13px;font-size:13.5px}
+.nav-item.active{background:linear-gradient(90deg,#14454a,#0f2637 72%);box-shadow:inset 0 0 0 1px #2a5f63,0 10px 24px #010a1180}
+.topbar{box-shadow:0 1px 0 #12283d,0 12px 30px #01070d66}
+.hero h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-2.2px}
+.eyebrow{display:inline-block;padding:5px 10px;border-radius:999px;background:#0e2b2f;border:1px solid #1d474b;color:#8ff0d4}
+.section-title{font-size:19px;padding-bottom:9px;border-bottom:1px solid #16303f;display:flex;align-items:center;gap:9px}
+.section-title:before{content:"";width:3px;height:16px;border-radius:2px;background:var(--mint);box-shadow:0 0 12px #76e3c0aa}
+.card{border:1px solid #1f3b52;border-radius:22px;padding:22px;background:linear-gradient(160deg,#0e2133,#091522 78%)}
+.card:hover{border-color:#2c5a6b;transform:translateY(-2px)}
+.welcome{border:1px solid #235460;min-height:246px}
+.welcome h2{font-size:30px}
+.pill,.date-chip{border-color:#24425c;color:#b3c7d8}
+.btn{border-radius:12px;font-size:12.5px;letter-spacing:.3px}
+.btn.secondary{border-color:#26455f}
+.game-card{border-radius:20px}
+.game-info h3{font-size:15px}
+footer{border-top:1px solid #13293c}
