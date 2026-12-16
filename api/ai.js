@@ -1,23 +1,22 @@
 // VYNE AI endpoint (Vercel serverless)
-// Providers, in deze volgorde:
-//   1. GROQ_API_KEY   -> Groq (snel en gratis tier)
-//   2. OPENAI_API_KEY -> OpenAI
-//   3. gratis publieke provider als er geen key staat
-// Optioneel: GROQ_MODEL (standaard llama-3.3-70b-versatile), AI_MODEL voor OpenAI,
-// SUPABASE_URL / SUPABASE_ANON_KEY voor sessiecontrole.
+// Key-volgorde: GROQ_API_KEY (env) -> key uit Supabase (tabel ai_keys, alleen van jou) -> OPENAI_API_KEY (env) -> gratis provider.
+// De key staat dus nooit in deze publieke repo; hij wordt per verzoek met jouw sessie opgehaald.
+
+const SUPA_URL = process.env.SUPABASE_URL || 'https://rfegnmyjbpptpxpevpie.supabase.co';
+const SUPA_ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_3oLNhN5CDn7hZ_6Tww3p6A_HkiJsRue';
 
 const SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
 
-async function chatCompletion(url, key, model, clean, extra) {
+async function chatCompletion(url, key, model, clean) {
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify(Object.assign({
+    body: JSON.stringify({
       model: model,
       messages: [{ role: 'system', content: SYSTEM }, ...clean],
       max_tokens: 600,
       temperature: 0.6
-    }, extra || {}))
+    })
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -65,6 +64,28 @@ async function askFree(clean) {
   return out;
 }
 
+async function currentUser(token) {
+  const r = await fetch(SUPA_URL.replace(/\/$/, '') + '/auth/v1/user', {
+    headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token }
+  });
+  if (!r.ok) return null;
+  return r.json().catch(() => null);
+}
+
+async function storedGroqKey(token, uid) {
+  try {
+    const r = await fetch(SUPA_URL.replace(/\/$/, '') + '/rest/v1/ai_keys?select=groq_key&user_id=eq.' + encodeURIComponent(uid), {
+      headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token }
+    });
+    if (!r.ok) return '';
+    const rows = await r.json().catch(() => []);
+    if (Array.isArray(rows) && rows[0] && rows[0].groq_key) return String(rows[0].groq_key);
+    return '';
+  } catch (e) {
+    return '';
+  }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Use POST' });
@@ -79,22 +100,10 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const anon = process.env.SUPABASE_ANON_KEY;
-
-  if (supabaseUrl && anon) {
-    try {
-      const check = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', {
-        headers: { apikey: anon, Authorization: 'Bearer ' + token }
-      });
-      if (!check.ok) {
-        res.status(401).json({ error: 'Sessie ongeldig' });
-        return;
-      }
-    } catch (e) {
-      res.status(500).json({ error: 'Kon sessie niet controleren' });
-      return;
-    }
+  const user = await currentUser(token);
+  if (!user || !user.id) {
+    res.status(401).json({ error: 'Sessie ongeldig' });
+    return;
   }
 
   const messages = Array.isArray(req.body && req.body.messages) ? req.body.messages : [];
@@ -108,8 +117,9 @@ module.exports = async (req, res) => {
     content: String(m.content || '').slice(0, 4000)
   }));
 
-  const groqKey = process.env.GROQ_API_KEY;
-  const openaiKey = process.env.OPENAI_API_KEY;
+  let groqKey = process.env.GROQ_API_KEY || '';
+  if (!groqKey) groqKey = await storedGroqKey(token, user.id);
+  const openaiKey = process.env.OPENAI_API_KEY || '';
 
   const chain = [];
   if (groqKey) chain.push(['groq', () => askGroq(groqKey, clean)]);
