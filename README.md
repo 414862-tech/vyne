@@ -1,67 +1,47 @@
-# VYNE — Build 002
+# VYNE — Build 003
 
-Alles werkt nu echt: accounts, sync, AI, music, chat, groepen, arcade en het founder-systeem.
+Alles werkt nu echt: accounts, cloud sync, AI, music, chat, groepen met leden, arcade en het founder-systeem.
 
-## Wat er nieuw is
+## Nieuw in Build 003
 
-- **Profiles in de database** met username en rol (founder / cofounder / member)
-- **Cloud sync**: notities, taken, flashcards, gamescores, AI-chat en music staan op je account, dus laptop en iPhone hetzelfde
-- **AI chat + voice**: via je eigen serverfunctie (`/api/ai`), key staat nooit in de browser
-- **Music**: Spotify en YouTube links worden echte players
-- **Social**: 1-op-1 chats en groepen met andere VYNE-accounts
-- **Arcade**: Pong, Space Invaders, Block Drop en VYNE Dash erbij
-- **Founder-systeem**: jij bent founder, jij maakt cofounders via een eenmalige code
-- **Bugfix**: `showAuth()` crasht niet meer als Supabase niet laadt
+- **Groepen met namen.** In de groepenlijst zie je hoeveel leden erin zitten en wie dat zijn. In de groep zelf staat elk lid in de kop, en bij elk bericht zie je van wie het komt.
+- **Mensen toevoegen na het aanmaken.** Open een groep en tik op **＋ Lid**. Je kunt een username typen of iemand uit de lijst met VYNE-accounts kiezen. Wie je toevoegt ziet de groep meteen in zijn of haar eigen lijst.
+- **Logo.** Nieuwe VYNE-mark (mint badge met donkere V) in de zijbalk, op de login en als favicon/app-icoon. Bestanden: `logo.svg`, `icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png`, `favicon.ico`.
 
-## Stap 1 — Database
+## Eenmalige stap — database
 
-Supabase > SQL Editor > New query > plak alles uit `supabase.sql` > Run.
+Heb je Build 002 al gedraaid? Run dan alleen `supabase-groups.sql` in Supabase → SQL Editor → Run. Daarmee komen `add_group_members` en `group_members` erbij, plus de policy waarmee een lid iemand aan een groep mag toevoegen.
 
-Daarna jezelf founder maken (eenmalig, onderaan in dat bestand):
+Nieuwe installatie? Draai in één keer `supabase.sql` (daar zit Build 003 al in) en daarna:
 
 ```sql
 select public.bootstrap_founder('jouwusername');
 ```
 
-## Stap 2 — Deploy
+## Deploy
 
-Zet deze map op Vercel (of sleep hem in de Vercel UI). `api/ai.js` wordt automatisch een serverfunctie.
+Deze map op Vercel (of push naar de repo; Vercel deployt dan automatisch). `api/ai.js` wordt automatisch een serverfunctie.
 
 Environment variables in Vercel:
 
 | Naam | Waarde |
 | --- | --- |
-| `OPENAI_API_KEY` | je OpenAI key |
-| `SUPABASE_URL` | `https://rfegnmyjbpptpxpevpie.supabase.co` |
-| `SUPABASE_ANON_KEY` | je publishable key |
-| `AI_MODEL` | optioneel, bv. `gpt-4o-mini` |
+| `OPENAI_API_KEY` | je OpenAI key (optioneel; zonder key gebruikt de AI een gratis provider) |
+| `SUPABASE_URL` | je Supabase project URL |
+| `SUPABASE_ANON_KEY` | je publishable/anon key |
 
-Zonder `OPENAI_API_KEY` krijg je in de AI-chat een nette melding dat hij nog niet gekoppeld is. De rest van VYNE werkt gewoon.
+## Wat werkt
 
-## Stap 3 — Founder
+- Echte accounts met profielen, rollen (founder / cofounder / member) en RLS
+- Cloud sync voor notities, taken, studylijsten, rooster, scores en AI-chat
+- AI-chat en AI-stem via `/api/ai` — de key staat nooit in de browser
+- Music: Spotify- en YouTube-links worden echte players
+- Social: 1-op-1 chats en groepen, nu met ledenlijst, namen bij berichten en leden toevoegen
+- Arcade: 12 spellen, waaronder schaak en sudoku
+- Study: lijsten importeren, spaced repetition en statistieken
+- Agenda: Magister-rooster plakken en per dag bekijken
+- Founder-paneel: cofounders via een eenmalige code of link
 
-1. Log in met je eigen account
-2. Settings > Founder panel
-3. **Nieuwe invite-code** maakt een eenmalige code
-4. Je vriend logt in, gaat naar Settings en vult de code in bij "Use code" → die is cofounder
-5. Jij kunt hem ook direct benoemen met zijn username, en met **Remove** weer member maken
+## Wat nog niet bestaat
 
-Cofounders zien het founder panel niet en kunnen niemand benoemen. Er is geen premium unlock: het is een rol, geen betaling.
-
-## Wat je nodig hebt
-
-- Supabase project met de SQL hierboven
-- Vercel (gratis) voor de AI-functie
-- OpenAI key voor de AI-chat (optioneel, de rest werkt zonder)
-
-## Bestanden
-
-- `index.html` — layout, laadt alle modules
-- `app.js` — bestaande workspace, games, notes, taken, flashcards, focus
-- `cloud.js` — profielen, rollen, founder panel, sync
-- `music.js` — Spotify/YouTube players
-- `social.js` — chats en groepen
-- `ai.js` — AI chat en voice
-- `games.js` — Pong, Space Invaders, Block Drop, VYNE Dash
-- `api/ai.js` — serverfunctie met de key
-- `supabase.sql` — alle tabellen, RLS en functies
+StudyGo-import via link (geen open API), echte Magister-koppeling (geen officiële API), achievements en de zwevende AI-widget. Die staan als volgende laag in de buildplanning.
