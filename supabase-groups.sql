@@ -12,7 +12,10 @@ declare
   uid uuid;
   added integer := 0;
 begin
-  if not public.is_member(p_conv) then
+  if not exists (
+    select 1 from public.conversation_members m
+     where m.conversation_id = p_conv and m.user_id = auth.uid()
+  ) then
     raise exception 'je zit niet in deze groep';
   end if;
 
@@ -47,18 +50,10 @@ as $fn$
     from public.conversation_members m
     join public.profiles p on p.id = m.user_id
    where m.conversation_id = p_conv
-     and public.is_member(p_conv);
+     and exists (
+       select 1 from public.conversation_members me
+        where me.conversation_id = p_conv and me.user_id = auth.uid()
+     );
 $fn$;
 
 grant execute on function public.group_members(uuid) to authenticated;
-
-drop policy if exists "group members add" on public.conversation_members;
-create policy "group members add" on public.conversation_members
-  for insert to authenticated
-  with check (
-    public.is_member(conversation_id)
-    and exists (
-      select 1 from public.conversations c
-       where c.id = conversation_id and c.kind = 'group'
-    )
-  );
