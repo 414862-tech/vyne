@@ -740,6 +740,22 @@ function render(page='home'){
 
     renderGroups();
 
+  }else if(page==="dropzone"){
+
+    renderDropzone();
+
+  }else if(page==="files"){
+
+    renderFiles();
+
+  }else if(page==="spaces"){
+
+    renderSpaces();
+
+  }else if(page==="command"){
+
+    renderCommand();
+
   }else if(page==='settings'){
 
     renderSettings();
