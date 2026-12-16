@@ -22,7 +22,6 @@ function srsParse(text){
     const raw = line.trim();
     if (!raw || raw.charAt(0) === '#') return;
     let parts = raw.split(/\t|\s+[-\u2013\u2014]\s+|;|\|=/);
-    if (parts.length < 2) parts = raw.split(',');
     if (parts.length < 2) parts = raw.split(':');
     if (parts.length < 2) return;
     const q = parts[0].trim();
@@ -94,7 +93,7 @@ function studyRenderDecks(){
     '<div class="card" style="padding:18px">' +
       '<div class="eyebrow">IMPORT</div>' +
       '<h3 style="margin:6px 0 6px">Lijst toevoegen</h3>' +
-      '<p style="font-size:12px">Plak je StudyGo-lijst: per regel een woord en de vertaling, gescheiden door een streepje, tab, puntkomma of komma.</p>' +
+      '<p style="font-size:12px">Plak je StudyGo-lijst: per regel een woord en de vertaling, gescheiden door een tab, een streepje of een puntkomma.</p>' +
       '<div class="row" style="margin-top:14px">' +
         '<input class="input" id="srsName" placeholder="Naam van de lijst, bijvoorbeeld Frans Unite 3">' +
         '<input class="input" id="srsUrl" placeholder="Of plak een StudyGo-link (optioneel)">' +
@@ -109,7 +108,7 @@ function studyRenderDecks(){
         '<button class="btn" id="srsImport">Lijst opslaan</button>' +
         '<button class="btn secondary" id="srsClear">Velden leegmaken</button>' +
       '</div>' +
-      '<p class="muted" style="font-size:11px;margin-top:12px">StudyGo heeft geen open API, dus importeren gaat via de tekst van je lijst. Zo leer je precies wat er staat.</p>' +
+      '<p class="muted" style="font-size:11px;margin-top:12px">StudyGo heeft geen open API, dus importeren gaat via de tekst van je lijst. Komma is bewust geen scheidingsteken, zodat vertalingen met een komma heel blijven. Zo leer je precies wat er staat.</p>' +
     '</div>' +
     '<h3 class="section-title">Jouw lijsten</h3>' +
     '<div class="grid" style="gap:14px">' +
