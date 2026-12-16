@@ -7,49 +7,7 @@ const AGENDA_DAYS = ['ma', 'di', 'wo', 'do', 'vr'];
 const AGENDA_LABEL = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag' };
 
 function agendaSeed(){
-  const L = function(n, subject, start, end, room){
-    return { n: n, subject: subject, start: start, end: end, room: room || '' };
-  };
-  return {
-    ma: [
-      L(1, 'Natuurkunde', '08:30', '09:15', '245'),
-      L(2, 'Frans', '09:15', '10:00', '114'),
-      L(3, 'MPD - Tekenen', '10:10', '10:55', '045'),
-      L(4, 'Engels', '10:55', '11:40', '026'),
-      L(5, 'Geschiedenis', '12:10', '12:55', '129'),
-      L(6, 'Biologie', '12:55', '13:40', '122'),
-      L(7, 'Aardrijkskunde', '13:50', '14:35', '021'),
-      L(8, 'Mentoruur', '14:35', '15:20', '011')
-    ],
-    di: [
-      L(1, 'Media, performance & design', '08:30', '09:15', '042'),
-      L(2, 'Media, performance & design', '09:15', '10:00', '042'),
-      L(3, 'Duits', '10:10', '10:55', '114'),
-      L(4, 'Nederlands', '10:55', '11:40', '027'),
-      L(5, 'Levensbeschouwelijke vorming', '12:10', '12:55', '129'),
-      L(6, 'Wiskunde', '12:55', '13:40', '021'),
-      L(7, 'Grieks', '13:50', '14:35', '011')
-    ],
-    wo: [
-      L(2, 'Duits', '09:15', '10:00', '114'),
-      L(3, 'Lichamelijke opvoeding', '10:10', '10:55', '051'),
-      L(4, 'Biologie', '10:55', '11:40', ''),
-      L(5, 'Aardrijkskunde', '12:10', '12:55', '026'),
-      L(6, 'Natuurkunde', '12:55', '13:40', '245'),
-      L(7, 'Frans', '13:50', '14:35', '030')
-    ],
-    do: [
-      L(1, 'Geschiedenis', '08:30', '09:15', '014'),
-      L(2, 'Mentoruur', '09:15', '10:00', '011'),
-      L(3, 'MPD - Muziek', '10:10', '10:55', ''),
-      L(4, 'Nederlands', '10:55', '11:40', '027'),
-      L(5, 'Latijn', '12:10', '12:55', '123'),
-      L(6, 'Wiskunde', '12:55', '13:40', '012'),
-      L(7, 'Engels', '13:50', '14:35', '026'),
-      L(8, 'Lichamelijke opvoeding', '14:35', '15:20', '051')
-    ],
-    vr: []
-  };
+  return { ma: [], di: [], wo: [], do: [], vr: [] };
 }
 
 function agendaGet(){
@@ -69,7 +27,7 @@ function agendaToday(){
   return i === 0 ? null : AGENDA_DAYS[i - 1] || null;
 }
 
-const UIT_KEY = 'agenda_uit';
+
 
 function agendaDayDate(day){
   const idx = AGENDA_DAYS.indexOf(day);
@@ -80,32 +38,6 @@ function agendaDayDate(day){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-function agendaOutMap(){
-  return (typeof saved === 'function' ? saved(UIT_KEY, {}) : {}) || {};
-}
-
-function agendaKey(day, l){
-  return agendaDayDate(day) + '|' + (l.start || '') + '|' + (l.end || '') + '|' + (l.subject || '');
-}
-
-function agendaIsOut(day, l){
-  return !!agendaOutMap()[agendaKey(day, l)];
-}
-
-function agendaToggleOut(day, l){
-  const all = agendaOutMap();
-  const k = agendaKey(day, l);
-  const was = !!all[k];
-
-  if (was) delete all[k];
-  else all[k] = 1;
-
-  if (typeof store === 'function') store(UIT_KEY, all);
-  if (typeof notify === 'function') notify(was ? l.subject + ' staat er weer in' : l.subject + ' valt uit');
-
-  agendaRender();
-}
-
 function agendaNow(day){
   const list = agendaGet()[day] || [];
   const now = new Date();
@@ -113,7 +45,7 @@ function agendaNow(day){
   for (let i = 0; i < list.length; i++){
     const s = agendaMins(list[i].start);
     const e = agendaMins(list[i].end);
-    if (mins >= s && mins < e && !agendaIsOut(day, list[i])) return list[i];
+    if (mins >= s && mins < e) return list[i];
   }
   return null;
 }
@@ -372,6 +304,7 @@ function agendaRender(){
   const today = agendaToday();
   const list = t[agendaDay] || [];
   const nowLesson = agendaNow(agendaDay);
+  const hasAny = AGENDA_DAYS.some(function(d){ return (t[d] || []).length > 0; });
 
   const tabs = AGENDA_DAYS.map(function(d){
     const active = d === agendaDay ? ' style="border-color:#76e3c0;color:#76e3c0"' : '';
@@ -379,31 +312,31 @@ function agendaRender(){
     return '<button class="arcade-chip act" data-agenda-day="' + d + '"' + active + '>' + d.toUpperCase() + isToday + '</button>';
   }).join('');
 
-  let outCount = 0;
-
-  const rows = list.length ? list.map(function(l, idx){
-    const out = agendaIsOut(agendaDay, l);
-    if (out) outCount++;
-    const isNow = !out && nowLesson && nowLesson.n === l.n && nowLesson.start === l.start;
+  const rows = list.length ? list.map(function(l){
+    const isNow = !!nowLesson && nowLesson.n === l.n && nowLesson.start === l.start;
     return '<div class="task" style="' + (isNow ? 'border-left:3px solid #76e3c0;padding-left:12px' : '') + '">' +
       '<b style="width:22px;color:#7f95a9">' + (l.n || '') + '</b>' +
-      '<div style="flex:1"><strong style="' + (out ? 'text-decoration:line-through;color:#7f95a9' : '') + '">' + l.subject + '</strong>' +
+      '<div style="flex:1"><strong>' + l.subject + '</strong>' +
       '<div class="muted" style="font-size:11px">' + (l.start || '--:--') + ' - ' + (l.end || '--:--') + (l.room ? ' · lokaal ' + l.room : '') + '</div></div>' +
-      (out ? '<span class="pill" style="border-color:#5a3c3c;color:#ffb4a9">uit</span>' : (isNow ? '<span class="pill">nu</span>' : '')) +
-      '<button class="arcade-chip act" data-agenda-out="' + idx + '" style="flex:0 0 auto;margin-left:8px">' + (out ? 'terug' : 'viel uit') + '</button>' +
+      (isNow ? '<span class="pill">nu</span>' : '') +
     '</div>';
-  }).join('') : '<div class="empty">Nog geen lessen voor ' + AGENDA_LABEL[agendaDay] + '. Plak hieronder je dag uit Magister.</div>';
+  }).join('') : '<div class="empty">Geen lessen op ' + AGENDA_LABEL[agendaDay] + '.</div>';
 
-  mount.innerHTML =
-    '<div class="card" style="padding:20px">' +
-      '<div class="arcade-hud" style="justify-content:flex-start">' + tabs + '</div>' +
-      '<p class="muted" style="margin:8px 0 0;font-size:11px">' +
-        (agendaDayDate(agendaDay) || '') +
-        (outCount ? ' · ' + outCount + (outCount === 1 ? ' les valt uit' : ' lessen vallen uit') : ' · geen uitgevallen lessen') +
-      '</p>' +
-      (nowLesson ? '<p style="margin:6px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
-      '<div style="margin-top:16px">' + rows + '</div>' +
-    '</div>' +
+  const top = hasAny
+    ? '<div class="card" style="padding:20px">' +
+        '<div class="arcade-hud" style="justify-content:flex-start">' + tabs + '</div>' +
+        '<p class="muted" style="margin:8px 0 0;font-size:11px">' + (agendaDayDate(agendaDay) || '') + '</p>' +
+        (nowLesson ? '<p style="margin:6px 0 0;color:#b7f7e3">Nu: ' + nowLesson.subject + ' tot ' + nowLesson.end + '</p>' : '') +
+        '<div style="margin-top:16px">' + rows + '</div>' +
+      '</div>'
+    : '<div class="card" style="padding:20px">' +
+        '<h3 class="section-title" style="margin-top:0">Zet je eigen rooster</h3>' +
+        '<p class="muted" style="font-size:12px;margin:0 0 12px">Iedereen vult zijn eigen rooster in. Upload een screenshot van je Magister-week of plak de tekst eronder. Daarna staat je rooster in je account en op elk toestel.</p>' +
+        '<video src="/rooster-uitleg.mp4" autoplay muted loop playsinline style="width:100%;max-width:420px;border-radius:14px;display:block;background:#0b1727"></video>' +
+        '<p class="muted" style="font-size:11px;margin:10px 0 0">1. Screenshot maken · 2. Screenshot uitlezen · 3. Klaar</p>' +
+      '</div>';
+
+  mount.innerHTML = top +
     '<h3 class="section-title">Hele week importeren</h3>' +
     '<div class="card" style="padding:18px">' +
       '<p style="font-size:12px">Kopieer je hele week uit Magister en plak hem hier. Dagkoppen als maandag of ma 15 dec worden herkend, en lesregels met een tijd ook.</p>' +
@@ -416,13 +349,13 @@ function agendaRender(){
       '<p id="agendaOcrStatus" class="muted" style="font-size:11px;margin:8px 0 0"></p>' +
     '</div>' +
 
-    '<h3 class="section-title">Dag importeren</h3>' +
+    '<h3 class="section-title">Eén dag importeren</h3>' +
     '<div class="card" style="padding:18px">' +
-      '<p style="font-size:12px">Kopieer je dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245. Valt er een les uit? Tik op <b>viel uit</b> bij die les; dat geldt alleen voor die datum.</p>' +
+      '<p style="font-size:12px">Kopieer één dag uit Magister en plak hem hier. Regels met een tijd en vak worden herkend, bijvoorbeeld 08:30 - 09:15 Natuurkunde 245.</p>' +
       '<textarea id="agendaText" placeholder="1. Natuurkunde 08:30 - 09:15 245&#10;2. Frans 09:15 - 10:00 114"></textarea>' +
       '<div class="actions">' +
         '<button class="btn" id="agendaImport">Importeer in ' + AGENDA_LABEL[agendaDay] + '</button>' +
-        '<button class="btn secondary" id="agendaReset">Standaardrooster terug</button>' +
+        '<button class="btn secondary" id="agendaReset">Rooster wissen</button>' +
       '</div>' +
     '</div>';
 
@@ -440,12 +373,6 @@ function agendaRender(){
 document.addEventListener('click', function(e){
   const t = e.target;
   if (!t || !t.dataset) return;
-
-  if (t.dataset.agendaOut !== undefined){
-    const lesson = (agendaGet()[agendaDay] || [])[Number(t.dataset.agendaOut)];
-    if (lesson) agendaToggleOut(agendaDay, lesson);
-    return;
-  }
 
   if (t.dataset.agendaDay){
     agendaDay = t.dataset.agendaDay;
@@ -486,9 +413,9 @@ document.addEventListener('click', function(e){
   }
 
   if (t.id === 'agendaReset'){
-    const seed = agendaSeed();
-    agendaSet(seed);
+    if (!confirm('Je hele rooster wissen?')) return;
+    agendaSet(agendaSeed());
     agendaRender();
-    if (typeof notify === 'function') notify('Standaardrooster teruggezet');
+    if (typeof notify === 'function') notify('Rooster gewist');
   }
 });
