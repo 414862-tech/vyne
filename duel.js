@@ -25,6 +25,7 @@ function duelGame(m, kind){
     <div id="duelArena" style="display:none">
       <div class="arcade-hud">
         <span class="arcade-chip" id="duelScore">0 - 0</span>
+        <span class="arcade-chip" id="duelCodeTag">code</span>
         <span class="arcade-chip" id="duelRole">host</span>
         <button class="arcade-chip act" id="duelLeave">Stop</button>
       </div>
@@ -40,7 +41,7 @@ function duelGame(m, kind){
     return;
   }
 
-  let ch = null, role = null, over = false;
+  let ch = null, role = null, over = false, opponent = false;
   let canvas = null, ctx = null, raf = null;
   let lastSend = 0, lastPadSend = 0;
 
@@ -279,7 +280,21 @@ function duelGame(m, kind){
 
   function joinChannel(roomCode, asHost){
     if (ch) sb.removeChannel(ch);
+    opponent = false;
+    const tag = document.getElementById('duelCodeTag');
+    if (tag) tag.textContent = roomCode;
     ch = sb.channel('vyne-duel-' + kind + '-' + roomCode, { config: { broadcast: { self: false } } });
+
+    ch.on('broadcast', { event: 'full' }, () => {
+      if (role !== 'guest') return;
+      if (ch) sb.removeChannel(ch);
+      ch = null;
+      const arena = document.getElementById('duelArena');
+      const lobby = document.getElementById('duelLobby');
+      if (arena) arena.style.display = 'none';
+      if (lobby) lobby.style.display = 'block';
+      if (msg) msg.textContent = 'Deze kamer is vol. Vraag een nieuwe code.';
+    });
 
     ch.on('broadcast', { event: 'state' }, ({ payload }) => {
       if (role !== 'guest' || !payload) return;
@@ -307,6 +322,10 @@ function duelGame(m, kind){
 
     ch.on('broadcast', { event: 'hello' }, () => {
       if (role !== 'host') return;
+
+      if (opponent){ send('full'); return; }
+      opponent = true;
+
       if (typeof notify === 'function') notify('Tegenstander is binnen');
       if (kind === 'pong') send('state', st);
       else send('chess', { b: cs.b, turn: cs.turn, last: cs.last, over: cs.over });
