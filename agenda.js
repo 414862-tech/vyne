@@ -74,7 +74,10 @@ function agendaParse(text){
     let room = '';
     const roomMatch = subject.match(/([A-Z]?\d{2,4})\s*$/);
     if (roomMatch && roomMatch[1].length >= 2){ room = roomMatch[1]; subject = subject.replace(roomMatch[0], ''); }
-    subject = subject.replace(/\s{2,}/g, ' ').replace(/^[-\s]+|[-\s]+$/g, '');
+    subject = subject.replace(/\s{2,}/g, ' ')
+      .replace(/^[^A-Za-z\u00c0-\u00ff0-9]+/, '')
+      .replace(/[^A-Za-z\u00c0-\u00ff0-9)]+$/, '')
+      .replace(/\s{2,}/g, ' ');
     if (!subject) return;
     out.push({ n: n || String(out.length + 1), subject: subject, start: start, end: end, room: room });
   });
@@ -276,7 +279,7 @@ function agendaVideoFrames(file, count){
         const t = Math.min(dur * (i + 0.5) / n, Math.max(dur - 0.1, 0));
         const onSeek = function(){
           v.removeEventListener('seeked', onSeek);
-          const scale = Math.min(2, Math.max(1, 1000 / Math.max(v.videoWidth || 1, 1)));
+          const scale = Math.min(2.5, Math.max(1.5, 1400 / Math.max(v.videoWidth || 1, 1)));
           const c = document.createElement('canvas');
           c.width = Math.round((v.videoWidth || 720) * scale);
           c.height = Math.round((v.videoHeight || 1280) * scale);
@@ -308,7 +311,9 @@ function agendaVideoSets(file){
           if (st) st.textContent = 'Filmpje lezen... frame ' + (i + 1) + ' van ' + frames.length;
           return worker.recognize(frames[i]).then(function(out){
             const txt = String((out && out.data && out.data.text) || '');
-            const lessons = agendaParse(txt).filter(function(l){ return l.start; });
+            const lessons = agendaParse(txt).filter(function(l){
+              return l.start && /[A-Za-z\u00c0-\u00ff]{2,}/.test(l.subject);
+            });
             if (lessons.length >= 2){
               const sig = lessons.map(function(l){ return (l.start || '') + (l.subject || ''); }).join('|');
               const dup = sets.some(function(x){ return x.sig === sig; });
