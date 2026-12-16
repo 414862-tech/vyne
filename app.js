@@ -77,10 +77,21 @@ function authStyles(){
     }
 
     #vyneAuth .auth-mark{
+      display:flex;
+      align-items:center;
+      gap:11px;
       font-size:13px;
       letter-spacing:5px;
       color:#76e3c0;
       font-weight:800
+    }
+
+    #vyneAuth .auth-mark img{
+      width:42px;
+      height:42px;
+      border-radius:13px;
+      display:block;
+      box-shadow:0 10px 26px #76e3c040
     }
 
     #vyneAuth h1{
@@ -179,7 +190,7 @@ function showAuth(){
 
     panel.innerHTML=`
       <div class="auth-card">
-        <div class="auth-mark">VYNE</div>
+        <div class="auth-mark"><img src="logo.svg" alt="VYNE"><span>VYNE</span></div>
 
         <h1 id="authHeading">Welcome back.</h1>
 
@@ -443,6 +454,10 @@ document.addEventListener('submit',async e=>{
 
 function render(page='home'){
   current=page;
+
+  if(page!=='social' && page!=='groups' && typeof activeConv!=='undefined'){
+    activeConv=null;
+  }
 
   crumb.textContent=titles[page]||'Overview';
 
