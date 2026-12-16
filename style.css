@@ -268,3 +268,46 @@ body{
 .game-card{border-radius:20px}
 .game-info h3{font-size:15px}
 footer{border-top:1px solid #13293c}
+
+
+/* ---------- laag 1: telefoon + laptop ---------- */
+html,body{overflow-x:hidden}
+.app{min-height:100dvh}
+.mobile-nav{display:none}
+
+@media(max-width:700px){
+  .mobile-nav{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+    position:fixed;left:0;right:0;bottom:0;z-index:9;
+    background:#071320f2;backdrop-filter:blur(16px);
+    border-top:1px solid #163044;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav button{
+    background:none;border:0;color:#88a0b4;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    font-size:10px;letter-spacing:.3px;padding:7px 2px;border-radius:12px;
+    min-height:46px;
+  }
+  .mobile-nav button span{font-size:17px;line-height:1}
+  .mobile-nav button.active{color:#76e3c0;background:#0f2a2f;box-shadow:inset 0 0 0 1px #1d474b}
+  .content{padding-bottom:104px}
+  .card{padding:16px;border-radius:18px}
+  .input,textarea,select{font-size:16px}
+  .btn,.arcade-chip{min-height:44px}
+  .topbar{position:sticky;top:0}
+  .hero{gap:12px}
+  .grid{gap:12px}
+  .game-grid{grid-template-columns:1fr 1fr;gap:11px}
+  .row{flex-wrap:wrap}
+  .actions .btn{flex:1 1 auto}
+  .modal,.sheet{max-height:88dvh;overflow:auto}
+}
+
+@media(min-width:701px){
+  .content{padding-bottom:46px}
+}
+
+@media(hover:hover){
+  .nav-item:hover{transform:translateX(1px)}
+}
