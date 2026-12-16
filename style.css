@@ -386,3 +386,36 @@ html,body{overflow-x:hidden}
 }
 button.chip{cursor:pointer}
 button.chip.add:hover{border-color:#76e3c0;color:#b7f7e3;background:#123027}
+
+
+/* ============================================================
+   ARCADE + DUEL - mobiele afwerking (2026-12-16)
+   ============================================================ */
+.game-stage{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+
+#gameModes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:420px;margin:0 auto 14px;padding:6px;background:#0a1826;border:1px solid var(--line);border-radius:14px}
+#gameModes .arcade-chip{width:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 8px;min-height:44px;font:600 12.5px 'Space Grotesk',sans-serif;letter-spacing:.6px;border-radius:10px;background:#0f2233;border:1px solid #1d3850;color:#b8cbdb}
+
+#duelLobby p{font-size:12.5px;line-height:1.55}
+#duelLobby .actions{margin-top:14px}
+#duelLobby .actions .btn{width:100%;max-width:320px;margin:0 auto;min-height:48px;font-size:13px}
+#duelCode{font-size:16px;padding:14px 10px;letter-spacing:6px;text-align:center;font-weight:700}
+#duelJoin{min-width:84px;min-height:48px}
+#duelMsg{min-height:18px}
+
+#duelArena .arcade-hud{flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:10px}
+#duelCodeTag{font:700 13px 'Space Grotesk',sans-serif;letter-spacing:2.5px;color:var(--mint);border-color:#2f6f66;background:#0f2e2c}
+#duelBoardWrap{max-width:480px;margin:0 auto}
+#duelC{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;border-radius:14px;border:1px solid var(--line)}
+#duelChessStatus{text-align:center;width:100%}
+
+@media(max-width:620px){
+  .game-stage{padding:10px 10px calc(24px + env(safe-area-inset-bottom))}
+  .game-stage .game-controls{gap:8px}
+  .game-stage .game-controls .btn{min-height:48px;font-size:13px}
+  .chess-grid{max-width:min(440px,94vw)}
+  .chess-grid .pc{font-size:clamp(20px,6.4vw,32px)}
+  #duelArena .arcade-chip{font-size:11px}
+  #duelCodeTag{font-size:12px;letter-spacing:2px}
+  .arcade-chip{min-height:38px}
+}
