@@ -100,6 +100,11 @@ function studyRenderDecks(){
         '<input class="input" id="srsUrl" placeholder="Of plak een StudyGo-link (optioneel)">' +
       '</div>' +
       '<textarea id="srsText" placeholder="le chien - de hond&#10;la maison - het huis"></textarea>' +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap">' +
+        '<label class="btn secondary" style="flex:0 0 auto;cursor:pointer;text-align:center">Bestand kiezen<input type="file" id="srsFile" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label>' +
+        '<button class="btn secondary" id="srsPaste">Plak uit klembord</button>' +
+      '</div>' +
+      '<div id="srsDrop" class="empty" style="margin-top:10px;padding:18px;font-size:12px">Sleep hier je txt- of csv-bestand</div>'+
       '<div class="actions">' +
         '<button class="btn" id="srsImport">Lijst opslaan</button>' +
         '<button class="btn secondary" id="srsClear">Velden leegmaken</button>' +
@@ -265,4 +270,61 @@ document.addEventListener('keydown', function(e){
   }
   if (e.key === '1') studyGrade(false);
   if (e.key === '2') studyGrade(true);
+});
+
+
+function srsImportFile(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    const text = String(reader.result || '');
+    const ta = document.getElementById('srsText');
+    if (ta) ta.value = text;
+    const cards = srsParse(text);
+    if (typeof notify === 'function') notify(cards.length + ' regels gelezen uit ' + file.name);
+    const nameEl = document.getElementById('srsName');
+    if (nameEl && !nameEl.value.trim()) nameEl.value = file.name.replace(/\.[a-z0-9]+$/i, '');
+  };
+  reader.readAsText(file);
+}
+
+document.addEventListener('change', function(e){
+  if (e.target && e.target.id === 'srsFile') srsImportFile(e.target.files && e.target.files[0]);
+});
+
+document.addEventListener('click', function(e){
+  const t = e.target;
+  if (!t) return;
+  if (t.id === 'srsPaste'){
+    if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(text){
+        const ta = document.getElementById('srsText');
+        if (ta) ta.value = text || '';
+        const cards = srsParse(text || '');
+        if (typeof notify === 'function') notify(cards.length + ' regels van klembord');
+      }).catch(function(){
+        if (typeof notify === 'function') notify('Klembord lezen mag niet, gebruik Ctrl+V');
+      });
+    } else if (typeof notify === 'function'){
+      notify('Klembord niet beschikbaar, gebruik Ctrl+V');
+    }
+  }
+});
+
+document.addEventListener('dragover', function(e){
+  const d = document.getElementById('srsDrop');
+  if (d && e.target && (e.target.id === 'srsDrop' || d.contains(e.target))){
+    e.preventDefault();
+    d.style.borderColor = '#76e3c0';
+  }
+});
+
+document.addEventListener('drop', function(e){
+  const d = document.getElementById('srsDrop');
+  if (d && e.target && (e.target.id === 'srsDrop' || d.contains(e.target))){
+    e.preventDefault();
+    d.style.borderColor = '';
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    srsImportFile(f);
+  }
 });
