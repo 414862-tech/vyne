@@ -788,8 +788,7 @@ function gameCards(){
     ['Breakout','Breek alle blokken','▤','breakout'],
     ['VYNE Bird','Fladder door de buizen','◆','bird'],
     ['Schaak','Tegen de computer','♞','chess'],
-    ['Sudoku','Lossen op drie niveaus','9','sudoku'],
-    ['Samen spelen','Live duel met een vriend via roomcode','⚔','duel']
+    ['Sudoku','Lossen op drie niveaus','9','sudoku']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
       <div class="game-art">${g[2]}</div>
@@ -1033,15 +1032,22 @@ function startGame(type){
     bird:'VYNE Bird',
     chess:'Schaak',
     sudoku:'Sudoku',
-    duel:'Samen spelen',
     word:'Word Challenge'
   };
+
+  const modeBar = (type === 'pong' || type === 'chess')
+    ? '<div class="arcade-hud" style="justify-content:center" id="gameModes">' +
+        '<button class="arcade-chip act" style="border-color:#76e3c0;color:#76e3c0">1v bot</button>' +
+        '<button class="arcade-chip act" data-duel-kind="' + type + '">1v 1</button>' +
+      '</div>'
+    : '';
 
   shell(
     'VYNE ARCADE / GAME',
     names[type],
     'A playable mini-game inside this VYNE preview.',
     `<div class="game-stage" id="stage">
+      ${modeBar}
       <div id="gameMount"></div>
       <div class="game-controls">
         <button class="btn secondary" data-page="arcade">← Back to Arcade</button>
@@ -1051,6 +1057,17 @@ function startGame(type){
 
   let m=document.getElementById('gameMount');
 
+  (function(){
+    const stageEl = document.getElementById('stage');
+    if (!stageEl) return;
+    stageEl.addEventListener('click', ev => {
+      const b = ev.target.closest && ev.target.closest('[data-duel-kind]');
+      if (!b) return;
+      ev.preventDefault();
+      duelGame(m, b.dataset.duelKind);
+    });
+  })();
+
   if(type==='snake')snakeGame(m);
   else if(type==='2048')game2048(m);
   else if(type==='memory')memoryGame(m);
@@ -1059,7 +1076,6 @@ function startGame(type){
   else if(type==='invaders')invadersGame(m);
   else if(type==='blocks')blocksGame(m);
   else if(type==='dash')dashGame(m);
-  else if(type==='duel')duelGame(m);
   else if(type==='breakout')breakoutGame(m);
   else if(type==='bird')birdGame(m);
   else if(type==='chess'&&typeof chessGame==='function')chessGame(m);
