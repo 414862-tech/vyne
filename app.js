@@ -575,9 +575,10 @@ function render(page='home'){
       'Small games, friendly competition and personal records.',
       `<div class="row" style="margin-bottom:18px">
         <input class="input" id="gameSearch" placeholder="Search games...">
-        <span class="pill" style="flex:0 0 auto">10 games · Live</span>
+        <span class="pill" style="flex:0 0 auto">15 games · Live</span>
       </div>
-      <div class="game-grid" id="gameGrid">${gameCards()}</div>`
+      <div class="game-grid" id="gameGrid">${gameCards()}</div>
+      ${typeof achSectionHTML==='function'?achSectionHTML():''}`
     );
 
   }else if(page==='leaderboard'){
@@ -804,7 +805,10 @@ function gameCards(){
     ['Breakout','Breek alle blokken','▤','breakout'],
     ['VYNE Bird','Fladder door de buizen','◆','bird'],
     ['Schaak','Tegen de computer','♞','chess'],
-    ['Sudoku','Lossen op drie niveaus','9','sudoku']
+    ['Sudoku','Lossen op drie niveaus','9','sudoku'],
+    ['VYNE Racing','Ontwijk het verkeer','\ud83c\udfce','racing'],
+    ['Pixel Quest','Pak gems, mijd spoken','\ud83d\udc7e','pixel'],
+    ['Astro Run','Vlieg door de astero\u00efden','\ud83d\ude80','astro']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
       <div class="game-art">${g[2]}</div>
@@ -1048,7 +1052,10 @@ function startGame(type){
     bird:'VYNE Bird',
     chess:'Schaak',
     sudoku:'Sudoku',
-    word:'Word Challenge'
+    word:'Word Challenge',
+    racing:'VYNE Racing',
+    pixel:'Pixel Quest',
+    astro:'Astro Run'
   };
 
   const modeBar = (type === 'pong' || type === 'chess')
@@ -1096,6 +1103,9 @@ function startGame(type){
   else if(type==='bird')birdGame(m);
   else if(type==='chess'&&typeof chessGame==='function')chessGame(m);
   else if(type==='sudoku'&&typeof sudokuGame==='function')sudokuGame(m);
+  else if(type==='racing'&&typeof racingGame==='function')racingGame(m);
+  else if(type==='pixel'&&typeof pixelGame==='function')pixelGame(m);
+  else if(type==='astro'&&typeof astroGame==='function')astroGame(m);
   else{
     m.innerHTML=`
       <div class="stat">Coming next</div>
