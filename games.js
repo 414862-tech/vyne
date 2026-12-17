@@ -1176,3 +1176,517 @@ function birdGame(m){
     window.removeEventListener('keydown', key);
   };
 }
+
+/* ---------------- VYNE RACING ---------------- */
+
+function racingGame(m){
+  const best = (saved('scores', []) || []).filter(function(s){ return s.game === 'VYNE Racing'; })
+    .reduce(function(a,b){ return Math.max(a, Number(b.score) || 0); }, 0);
+
+  m.innerHTML =
+    '<div class="arcade-hud">' +
+      '<span class="arcade-chip">Score <b id="rcScore">0</b></span>' +
+      '<span class="arcade-chip">Best <b id="rcBest">' + best + '</b></span>' +
+      '<button class="arcade-chip act" id="rcRestart">Restart</button>' +
+    '</div>' +
+    '<canvas id="rcC" width="480" height="300" style="width:100%;max-width:480px;background:#07131e;border-radius:12px;touch-action:none;display:block;margin:0 auto"></canvas>' +
+    '<div class="game-controls">' +
+      '<button class="btn secondary" data-rc="left">\u2190</button>' +
+      '<button class="btn secondary" data-rc="right">\u2192</button>' +
+    '</div>' +
+    '<p class="muted" style="margin:8px 0 0;font-size:11px">Sleep over de weg of gebruik de pijlen. Hoe langer je rijdt, hoe sneller het gaat.</p>';
+
+  const c = aliveCanvas('rcC');
+  const ctx = c.getContext('2d');
+  const W = 480, H = 300;
+  const ROAD_L = 60, ROAD_R = W - 60;
+
+  let car = { x: W / 2 - 18, y: H - 74, w: 36, h: 54 };
+  let targetX = car.x;
+  let speed = 190, dist = 0, cars = [], over = false, spawnIn = 0.9, bestNow = best;
+
+  function reset(){
+    car.x = W / 2 - 18; targetX = car.x;
+    speed = 190; dist = 0; cars = []; over = false; spawnIn = 0.9;
+    const el = document.getElementById('rcScore'); if (el) el.textContent = '0';
+  }
+
+  function spawnCar(){
+    const w = 32 + Math.random() * 10;
+    const x = ROAD_L + 10 + Math.random() * (ROAD_R - ROAD_L - w - 20);
+    cars.push({ x: x, y: -80, w: w, h: 50 + Math.random() * 14, hue: Math.random() < 0.5 ? '#e8785f' : '#e8c877' });
+  }
+
+  function die(){
+    over = true;
+    const s = Math.floor(dist / 10);
+    if (s > bestNow){
+      bestNow = s;
+      const el = document.getElementById('rcBest'); if (el) el.textContent = bestNow;
+      record('VYNE Racing', s);
+    }
+  }
+
+  function step(ms){
+    const dt = Math.min(ms, 34) / 1000;
+    if (!over){
+      const diff = targetX - car.x;
+      car.x += Math.max(-460 * dt, Math.min(460 * dt, diff));
+      car.x = Math.max(ROAD_L + 4, Math.min(ROAD_R - car.w - 4, car.x));
+
+      speed = Math.min(520, speed + 12 * dt);
+      dist += speed * dt;
+
+      spawnIn -= dt;
+      if (spawnIn <= 0){ spawnCar(); spawnIn = Math.max(0.42, 0.95 - dist / 9000) + Math.random() * 0.3; }
+
+      for (let i = 0; i < cars.length; i++){
+        cars[i].y += (speed + 90) * dt;
+        const o = cars[i];
+        if (o.x < car.x + car.w - 6 && o.x + o.w > car.x + 6 && o.y < car.y + car.h - 6 && o.y + o.h > car.y + 6){
+          die(); break;
+        }
+      }
+      cars = cars.filter(function(o){ return o.y < H + 90; });
+
+      const el = document.getElementById('rcScore');
+      if (el){ const s = Math.floor(dist / 10); if (el.textContent !== String(s)) el.textContent = s; }
+    }
+
+    ctx.fillStyle = '#07131e';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#0d2333';
+    ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H);
+
+    const off = dist % 60;
+    ctx.strokeStyle = '#25566b';
+    ctx.lineWidth = 3;
+    for (let y = -off; y < H; y += 60){
+      for (let x = ROAD_L + 24; x < ROAD_R - 10; x += 84){
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 28); ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#76e3c0';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(ROAD_L, 0); ctx.lineTo(ROAD_L, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ROAD_R, 0); ctx.lineTo(ROAD_R, H); ctx.stroke();
+
+    cars.forEach(function(o){
+      ctx.fillStyle = o.hue;
+      ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = '#06231c';
+      ctx.fillRect(o.x + 6, o.y + 10, o.w - 12, 7);
+      ctx.fillRect(o.x + 6, o.y + o.h - 17, o.w - 12, 7);
+    });
+
+    ctx.save();
+    ctx.shadowColor = '#76e3c0aa'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#76e3c0';
+    ctx.fillRect(car.x, car.y, car.w, car.h);
+    ctx.restore();
+    ctx.fillStyle = '#06231c';
+    ctx.fillRect(car.x + 7, car.y + 9, car.w - 14, 8);
+    ctx.fillRect(car.x + 7, car.y + car.h - 18, car.w - 14, 8);
+
+    if (over){
+      ctx.fillStyle = 'rgba(4,12,20,.76)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf4fb';
+      ctx.font = 'bold 26px "Space Grotesk", sans-serif';
+      ctx.fillText('CRASH', W / 2, H / 2 - 18);
+      ctx.fillStyle = '#9fb6c8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Score ' + Math.floor(dist / 10) + ' \u00b7 best ' + bestNow, W / 2, H / 2 + 10);
+      ctx.fillStyle = '#76e3c0';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Tik om opnieuw te starten', W / 2, H / 2 + 36);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  let left = false, right = false;
+
+  function toCanvasX(e){
+    const r = c.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width);
+    targetX = Math.max(ROAD_L + 4, Math.min(ROAD_R - car.w - 4, x - car.w / 2));
+  }
+
+  c.addEventListener('pointerdown', function(e){ e.preventDefault(); if (over){ reset(); return; } toCanvasX(e); });
+  c.addEventListener('pointermove', function(e){ if (e.buttons > 0 || e.pointerType === 'touch') toCanvasX(e); });
+
+  const stage = (c.closest && c.closest('.game-stage')) || m;
+  stage.addEventListener('pointerdown', function(e){
+    const b = e.target.closest && e.target.closest('[data-rc]');
+    if (b){ left = b.dataset.rc === 'left'; right = b.dataset.rc === 'right'; }
+  });
+  stage.addEventListener('pointerup', function(){ left = false; right = false; });
+  stage.addEventListener('click', function(e){
+    if (e.target && e.target.id === 'rcRestart'){ reset(); return; }
+    const b = e.target.closest && e.target.closest('[data-rc]');
+    if (b){ targetX += (b.dataset.rc === 'left' ? -46 : 46); }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (!document.getElementById('rcC')) return;
+    if (e.key === 'ArrowLeft'){ left = true; e.preventDefault(); }
+    if (e.key === 'ArrowRight'){ right = true; e.preventDefault(); }
+    if (e.key === ' ' && over){ reset(); e.preventDefault(); }
+  });
+  document.addEventListener('keyup', function(e){
+    if (e.key === 'ArrowLeft') left = false;
+    if (e.key === 'ArrowRight') right = false;
+  });
+
+  const baseStep = step;
+  loopWhile(c, function(ms){
+    if (left) targetX -= ms * 0.55;
+    if (right) targetX += ms * 0.55;
+    targetX = Math.max(ROAD_L + 4, Math.min(ROAD_R - car.w - 4, targetX));
+    baseStep(ms);
+  });
+}
+
+/* ---------------- PIXEL QUEST ---------------- */
+
+function pixelGame(m){
+  const best = (saved('scores', []) || []).filter(function(s){ return s.game === 'Pixel Quest'; })
+    .reduce(function(a,b){ return Math.max(a, Number(b.score) || 0); }, 0);
+
+  m.innerHTML =
+    '<div class="arcade-hud">' +
+      '<span class="arcade-chip">Gems <b id="pxScore">0</b></span>' +
+      '<span class="arcade-chip">Best <b id="pxBest">' + best + '</b></span>' +
+      '<button class="arcade-chip act" id="pxRestart">Restart</button>' +
+    '</div>' +
+    '<canvas id="pxC" width="480" height="300" style="width:100%;max-width:480px;background:#08131f;border-radius:12px;touch-action:none;display:block;margin:0 auto"></canvas>' +
+    '<div class="game-controls">' +
+      '<button class="btn secondary" data-px="up">\u2191</button>' +
+      '<button class="btn secondary" data-px="left">\u2190</button>' +
+      '<button class="btn secondary" data-px="down">\u2193</button>' +
+      '<button class="btn secondary" data-px="right">\u2192</button>' +
+    '</div>' +
+    '<p class="muted" style="margin:8px 0 0;font-size:11px">Pak alle gems, mijd de spoken. Pijltjes, swipen of de knoppen.</p>';
+
+  const c = aliveCanvas('pxC');
+  const ctx = c.getContext('2d');
+  const CELL = 30, COLS = 16, ROWS = 10;
+  const W = COLS * CELL, H = ROWS * CELL;
+
+  let player = { x: 8, y: 5 };
+  let gems = [], ghosts = [], score = 0, over = false, bestNow = best, tick = 0;
+
+  function freeCell(){
+    for (let i = 0; i < 200; i++){
+      const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS);
+      if (x === player.x && y === player.y) continue;
+      if (gems.some(function(g){ return g.x === x && g.y === y; })) continue;
+      if (ghosts.some(function(g){ return g.x === x && g.y === y; })) continue;
+      return { x: x, y: y };
+    }
+    return { x: 0, y: 0 };
+  }
+
+  function spawnGems(n){
+    for (let i = 0; i < n; i++) gems.push(freeCell());
+  }
+
+  function reset(){
+    player = { x: 8, y: 5 };
+    gems = []; ghosts = [];
+    score = 0; over = false; tick = 0;
+    spawnGems(8);
+    ghosts.push(freeCell(), freeCell());
+    const el = document.getElementById('pxScore'); if (el) el.textContent = '0';
+  }
+
+  function move(dx, dy){
+    if (over) return;
+    const nx = Math.max(0, Math.min(COLS - 1, player.x + dx));
+    const ny = Math.max(0, Math.min(ROWS - 1, player.y + dy));
+    player.x = nx; player.y = ny;
+
+    const hitGem = gems.findIndex(function(g){ return g.x === player.x && g.y === player.y; });
+    if (hitGem >= 0){
+      gems.splice(hitGem, 1);
+      score += 1;
+      const el = document.getElementById('pxScore'); if (el) el.textContent = score;
+      if (!gems.length) spawnGems(8);
+    }
+
+    if (ghosts.some(function(g){ return g.x === player.x && g.y === player.y; })) die();
+  }
+
+  function die(){
+    if (over) return;
+    over = true;
+    if (score > bestNow){
+      bestNow = score;
+      const el = document.getElementById('pxBest'); if (el) el.textContent = bestNow;
+      record('Pixel Quest', score);
+    }
+  }
+
+  function stepGhosts(){
+    ghosts.forEach(function(g){
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const d = dirs[Math.floor(Math.random() * 4)];
+      g.x = Math.max(0, Math.min(COLS - 1, g.x + d[0]));
+      g.y = Math.max(0, Math.min(ROWS - 1, g.y + d[1]));
+      if (g.x === player.x && g.y === player.y) die();
+    });
+  }
+
+  function draw(){
+    ctx.fillStyle = '#08131f';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#123047';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= COLS; x++){ ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, H); ctx.stroke(); }
+    for (let y = 0; y <= ROWS; y++){ ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(W, y * CELL); ctx.stroke(); }
+
+    gems.forEach(function(g){
+      ctx.fillStyle = '#e8c877';
+      const cx = g.x * CELL + CELL / 2, cy = g.y * CELL + CELL / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 8); ctx.lineTo(cx + 8, cy); ctx.lineTo(cx, cy + 8); ctx.lineTo(cx - 8, cy);
+      ctx.closePath(); ctx.fill();
+    });
+
+    ghosts.forEach(function(g){
+      ctx.fillStyle = '#a78bfa';
+      ctx.beginPath();
+      ctx.arc(g.x * CELL + CELL / 2, g.y * CELL + CELL / 2 - 3, 10, Math.PI, 0);
+      ctx.lineTo(g.x * CELL + CELL - 5, g.y * CELL + CELL - 5);
+      ctx.lineTo(g.x * CELL + 5, g.y * CELL + CELL - 5);
+      ctx.closePath(); ctx.fill();
+    });
+
+    ctx.save();
+    ctx.shadowColor = '#76e3c0aa'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#76e3c0';
+    ctx.fillRect(player.x * CELL + 5, player.y * CELL + 5, CELL - 10, CELL - 10);
+    ctx.restore();
+
+    if (over){
+      ctx.fillStyle = 'rgba(4,12,20,.78)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf4fb';
+      ctx.font = 'bold 24px "Space Grotesk", sans-serif';
+      ctx.fillText('GAME OVER', W / 2, H / 2 - 16);
+      ctx.fillStyle = '#9fb6c8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(score + ' gems \u00b7 best ' + bestNow, W / 2, H / 2 + 12);
+      ctx.fillStyle = '#76e3c0';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Tik om opnieuw te starten', W / 2, H / 2 + 38);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function step(ms){
+    tick += ms;
+    if (!over && tick > 420){ tick = 0; stepGhosts(); }
+    draw();
+  }
+
+  let sx = 0, sy = 0;
+
+  c.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    if (over){ reset(); return; }
+    sx = e.clientX; sy = e.clientY;
+  });
+
+  c.addEventListener('pointerup', function(e){
+    if (over) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0);
+    else move(0, dy > 0 ? 1 : -1);
+  });
+
+  const stage = (c.closest && c.closest('.game-stage')) || m;
+  stage.addEventListener('click', function(e){
+    const b = e.target.closest && e.target.closest('[data-px]');
+    if (e.target && e.target.id === 'pxRestart'){ reset(); return; }
+    if (!b) return;
+    const dir = b.dataset.px;
+    if (dir === 'up') move(0, -1);
+    if (dir === 'down') move(0, 1);
+    if (dir === 'left') move(-1, 0);
+    if (dir === 'right') move(1, 0);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (!document.getElementById('pxC')) return;
+    if (e.key === 'ArrowUp' || e.key === 'w'){ move(0, -1); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 's'){ move(0, 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'a'){ move(-1, 0); e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd'){ move(1, 0); e.preventDefault(); }
+    if (e.key === ' ' && over){ reset(); e.preventDefault(); }
+  });
+
+  reset();
+  loopWhile(c, step);
+}
+
+/* ---------------- ASTRO RUN ---------------- */
+
+function astroGame(m){
+  const best = (saved('scores', []) || []).filter(function(s){ return s.game === 'Astro Run'; })
+    .reduce(function(a,b){ return Math.max(a, Number(b.score) || 0); }, 0);
+
+  m.innerHTML =
+    '<div class="arcade-hud">' +
+      '<span class="arcade-chip">Score <b id="asScore">0</b></span>' +
+      '<span class="arcade-chip">Best <b id="asBest">' + best + '</b></span>' +
+      '<button class="arcade-chip act" id="asRestart">Restart</button>' +
+    '</div>' +
+    '<canvas id="asC" width="480" height="300" style="width:100%;max-width:480px;background:#060f1a;border-radius:12px;touch-action:none;display:block;margin:0 auto"></canvas>' +
+    '<div class="game-controls">' +
+      '<button class="btn" data-as="thrust" style="width:100%;padding:15px;font-size:15px">STIJG</button>' +
+    '</div>' +
+    '<p class="muted" style="margin:8px 0 0;font-size:11px">Houd vast om te stijgen, laat los om te zakken. Mijd de astero\u00efden.</p>';
+
+  const c = aliveCanvas('asC');
+  const ctx = c.getContext('2d');
+  const W = 480, H = 300;
+
+  let ship = { y: H / 2, vy: 0, r: 13 };
+  let rocks = [], dist = 0, speed = 170, over = false, spawnIn = 0.8, thrust = false, bestNow = best;
+
+  function reset(){
+    ship = { y: H / 2, vy: 0, r: 13 };
+    rocks = []; dist = 0; speed = 170; over = false; spawnIn = 0.8; thrust = false;
+    const el = document.getElementById('asScore'); if (el) el.textContent = '0';
+  }
+
+  function spawnRock(){
+    const gapY = 40 + Math.random() * (H - 140);
+    const gap = 96;
+    rocks.push({ x: W + 30, gapY: gapY, gap: gap, w: 30 + Math.random() * 16, passed: false });
+  }
+
+  function die(){
+    if (over) return;
+    over = true;
+    const s = Math.floor(dist / 12);
+    if (s > bestNow){
+      bestNow = s;
+      const el = document.getElementById('asBest'); if (el) el.textContent = bestNow;
+      record('Astro Run', s);
+    }
+  }
+
+  function step(ms){
+    const dt = Math.min(ms, 34) / 1000;
+
+    if (!over){
+      ship.vy += (thrust ? -1900 : 1250) * dt;
+      ship.vy = Math.max(-420, Math.min(420, ship.vy));
+      ship.y += ship.vy * dt;
+      if (ship.y < ship.r + 6){ ship.y = ship.r + 6; if (ship.vy < 0) ship.vy = 0; }
+      if (ship.y > H - ship.r - 6){ ship.y = H - ship.r - 6; if (ship.vy > 0) ship.vy = 0; }
+
+      speed = Math.min(430, speed + 9 * dt);
+      dist += speed * dt;
+
+      spawnIn -= dt;
+      if (spawnIn <= 0){ spawnRock(); spawnIn = Math.max(0.55, 1.0 - dist / 12000) + Math.random() * 0.3; }
+
+      for (let i = 0; i < rocks.length; i++){
+        const o = rocks[i];
+        o.x -= speed * dt;
+        const inX = o.x < 70 + ship.r && o.x + o.w > 70 - ship.r;
+        if (inX){
+          const top = o.gapY - o.gap / 2;
+          const bottom = o.gapY + o.gap / 2;
+          if (ship.y - ship.r < top || ship.y + ship.r > bottom){ die(); break; }
+        }
+      }
+      rocks = rocks.filter(function(o){ return o.x + o.w > -30; });
+
+      const el = document.getElementById('asScore');
+      if (el){ const s = Math.floor(dist / 12); if (el.textContent !== String(s)) el.textContent = s; }
+    }
+
+    ctx.fillStyle = '#060f1a';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#dff7ee';
+    for (let i = 0; i < 40; i++){
+      const sx = ((i * 97 - dist * 0.25) % W + W) % W;
+      const sy = (i * 53) % H;
+      ctx.globalAlpha = 0.15 + (i % 3) * 0.12;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    rocks.forEach(function(o){
+      ctx.fillStyle = '#2b4a63';
+      ctx.fillRect(o.x, 0, o.w, o.gapY - o.gap / 2);
+      ctx.fillRect(o.x, o.gapY + o.gap / 2, o.w, H - (o.gapY + o.gap / 2));
+      ctx.fillStyle = '#76e3c0';
+      ctx.fillRect(o.x, o.gapY - o.gap / 2 - 4, o.w, 4);
+      ctx.fillRect(o.x, o.gapY + o.gap / 2, o.w, 4);
+    });
+
+    ctx.save();
+    ctx.shadowColor = '#76e3c0aa'; ctx.shadowBlur = 16;
+    ctx.fillStyle = '#76e3c0';
+    ctx.beginPath();
+    ctx.moveTo(70 + ship.r, ship.y);
+    ctx.lineTo(70 - ship.r, ship.y - ship.r);
+    ctx.lineTo(70 - ship.r + 5, ship.y);
+    ctx.lineTo(70 - ship.r, ship.y + ship.r);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    if (over){
+      ctx.fillStyle = 'rgba(3,10,18,.8)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf4fb';
+      ctx.font = 'bold 24px "Space Grotesk", sans-serif';
+      ctx.fillText('GAME OVER', W / 2, H / 2 - 16);
+      ctx.fillStyle = '#9fb6c8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Score ' + Math.floor(dist / 12) + ' \u00b7 best ' + bestNow, W / 2, H / 2 + 12);
+      ctx.fillStyle = '#76e3c0';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Tik om opnieuw te starten', W / 2, H / 2 + 38);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  c.addEventListener('pointerdown', function(e){ e.preventDefault(); if (over){ reset(); return; } thrust = true; });
+  c.addEventListener('pointerup', function(){ thrust = false; });
+  c.addEventListener('pointercancel', function(){ thrust = false; });
+  c.addEventListener('pointerleave', function(){ thrust = false; });
+
+  const stage = (c.closest && c.closest('.game-stage')) || m;
+  stage.addEventListener('pointerdown', function(e){
+    const b = e.target.closest && e.target.closest('[data-as]');
+    if (b){ thrust = true; if (e.cancelable) e.preventDefault(); }
+  });
+  stage.addEventListener('pointerup', function(){ thrust = false; });
+  stage.addEventListener('click', function(e){
+    if (e.target && e.target.id === 'asRestart') reset();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (!document.getElementById('asC')) return;
+    if (e.key === ' ' || e.key === 'ArrowUp'){ e.preventDefault(); if (over) reset(); else thrust = true; }
+  });
+  document.addEventListener('keyup', function(e){
+    if (e.key === ' ' || e.key === 'ArrowUp') thrust = false;
+  });
+
+  loopWhile(c, step);
+}
