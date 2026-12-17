@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',ai:'AI Chat',voice:'AI Voice',study:'Study',flashcards:'Flashcards',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',crew:'Crew',settings:'Settings'};
+const titles={home:'Overview',ai:'AI Chat',voice:'AI Voice',study:'Study',flashcards:'Flashcards',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
 let current='home', snakeTimer=null, snake=null;
 
 /* VYNE AUTH CONFIG
@@ -721,10 +721,6 @@ function render(page='home'){
   }else if(page==="command"){
 
     renderCommand();
-
-  }else if(page==='crew'){
-
-    crewPage();
 
   }else if(page==='settings'){
 
