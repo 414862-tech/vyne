@@ -648,3 +648,17 @@ body{
 .set-row input:checked ~ .set-switch:after{left:18px;background:#8af0d1}
 #srsForce{background:linear-gradient(180deg,#f0d78a,#d8b455);color:#241a05}
 @media(max-width:620px){ .set-grid{grid-template-columns:1fr} }
+
+
+/* ===== Build 007 — achievements ===== */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.ach{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #1f3b52;border-radius:14px;background:#0a1826;opacity:.6}
+.ach.on{opacity:1;border-color:#3d8f79;background:linear-gradient(150deg,#10322c,#0a1826)}
+.ach-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#132a3d;color:#7f97ab;font-size:16px;flex:0 0 auto}
+.ach.on .ach-icon{background:linear-gradient(150deg,#8af0d1,#4fc3a3);color:#06231c}
+.ach-body{min-width:0}
+.ach-body strong{display:block;font-size:12.5px;color:#eaf6fb}
+.ach-body small{color:#8ea6ba;font-size:11px;display:block;line-height:1.35}
+.ach-state{margin-left:auto;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#7f97ab;flex:0 0 auto}
+.ach.on .ach-state{color:#8af0d1}
+@media(max-width:620px){ .ach-grid{grid-template-columns:1fr} }
