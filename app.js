@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',ai:'AI Chat',voice:'AI Voice',study:'Study',flashcards:'Flashcards',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
+const titles={home:'Overview',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
 let current='home', snakeTimer=null, snake=null;
 
 /* VYNE AUTH CONFIG
@@ -685,30 +685,6 @@ function render(page='home'){
           <button class="btn" id="makeQuestions">Maak oefenvragen</button>
         </div>
         <div id="summaryOutput"></div>
-      </div>`
-    );
-
-  }else if(page==='flashcards'){
-
-    let deck=saved('deck',[]);
-
-    shell(
-      'VYNE / STUDY',
-      'Flashcards',
-      '',
-      `<div class="card">
-        <div id="flashCard" class="game-stage">
-          <div class="eyebrow">CARD 1 / ${deck.length}</div>
-          <h2 id="flashQuestion">${esc(deck[0]?.q||'Nog geen kaarten')}</h2>
-          <p id="flashAnswer" hidden>${esc(deck[0]?.a||'')}</p>
-          <button class="btn secondary" id="flipCard">Antwoord</button>
-        </div>
-
-        <div class="row" style="margin-top:15px">
-          <input class="input" id="newQ" placeholder="Vraag">
-          <input class="input" id="newA" placeholder="Antwoord">
-          <button class="btn" id="addCard" style="flex:0 0 auto">Toevoegen</button>
-        </div>
       </div>`
     );
 
