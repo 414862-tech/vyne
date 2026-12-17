@@ -517,22 +517,6 @@ function render(page='home'){
       '',
       `<div class="grid">
 
-        <div class="card span-8">
-          <div class="eyebrow">ROOSTER</div>
-          <h2>${dayLabel}</h2>
-          ${lessons.length?lessons.map(l=>`
-            <div class="feature-row">
-              <div>
-                <strong>${esc(l.subject)}</strong>
-                <small>${esc(l.start||'')}${l.end?' – '+esc(l.end):''}${l.room?' · '+esc(l.room):''}</small>
-              </div>
-              ${nowLesson&&nowLesson.n===l.n?'<span class="pill">nu</span>':''}
-            </div>`).join(''):'<div class="empty">Geen lessen vandaag.</div>'}
-          <div class="actions" style="margin-top:10px">
-            <button class="btn secondary" data-page="calendar">Agenda</button>
-          </div>
-        </div>
-
         <div class="card span-4">
           <div class="eyebrow">PROFILE</div>
           <h2 style="margin-top:12px">${esc(displayName)}</h2>
@@ -555,7 +539,21 @@ function render(page='home'){
           <div class="actions"><button class="btn secondary" data-page="notes">Alle notities</button></div>
         </div>
 
-        <div class="card span-4">
+        <div class="card span-6 schedule-card">
+          <div class="eyebrow">ROOSTER</div>
+          <h3 style="margin:4px 0 8px;font-size:15px">${dayLabel}</h3>
+          ${lessons.length?lessons.map(l=>`
+            <div class="lesson-line" style="display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px">
+              <span class="lesson-time" style="flex:0 0 74px;color:#8294a8">${esc(l.start||'')}${l.end?'–'+esc(l.end):''}</span>
+              <span class="lesson-name" style="flex:1;min-width:0">${esc(l.subject)}</span>
+              <span class="lesson-room" style="flex:0 0 auto;color:#8294a8">${esc(l.room||'')}</span>
+            </div>`).join(''):'<div class="empty">Geen lessen vandaag.</div>'}
+          <div class="actions" style="margin-top:10px">
+            <button class="btn secondary" data-page="calendar">Agenda</button>
+          </div>
+        </div>
+
+        <div class="card span-6">
           <div class="eyebrow">ARCADE</div>
           <h2>${scoresAll.length} potjes</h2>
           ${topScores.length?topScores.map(x=>`<div class="feature-row"><strong>${esc(x.game)}</strong><span class="arrow">${esc(x.score)}</span></div>`).join(''):'<div class="empty">Nog geen scores.</div>'}
