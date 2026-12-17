@@ -178,6 +178,7 @@ async function afterLogin(){
   const badge = document.getElementById('userMiniName');
   if(badge && currentProfile) badge.textContent = currentProfile.username;
   applyAvatar(currentProfile && currentProfile.avatar_url ? currentProfile.avatar_url : null);
+  if(typeof startMsgWatch === 'function') startMsgWatch();
 
   if(current === 'home' || current === 'settings' || current === 'social'){
     render(current);
@@ -372,6 +373,7 @@ document.addEventListener('click', e => {
   if(id === 'settingsLogout'){
     supabaseClient?.auth.signOut().then(() => {
       currentUser = null; currentProfile = null; syncState = 'off';
+      if(typeof stopMsgWatch === 'function') stopMsgWatch();
       showAuth(); setAuthMode('login');
     });
   }
