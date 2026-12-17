@@ -33,6 +33,8 @@
     return '<span style="font-size:26px">▧</span>';
   }
 
+  var wsQuery='', wsSort='new';
+
   function fileRow(f){
     return '<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px">'+
       '<div style="width:52px;height:52px;flex:0 0 52px;border-radius:12px;overflow:hidden;background:#0c1e30;display:flex;align-items:center;justify-content:center;border:1px solid #1d3a52">'+fileIcon(f)+'</div>'+
@@ -41,20 +43,39 @@
         '<div class="muted" style="font-size:12px">'+fmtSize(f.size)+' · '+fmtDate(f.at)+'</div>'+
       '</div>'+
       '<a class="btn secondary" style="padding:8px 12px" href="'+f.data+'" download="'+esc(f.name)+'">Download</a>'+
+      '<button class="btn ghost" style="padding:8px 12px" data-ren="'+f.id+'" title="Naam wijzigen">✎</button>'+
       '<button class="btn ghost" style="padding:8px 12px" data-del="'+f.id+'">✕</button>'+
     '</div>';
   }
 
   function renderList(el,limit){
-    var a=getFiles();
+    var all=getFiles(), a=all.slice();
+    var q=(wsQuery||'').toLowerCase().trim();
+    if(q) a=a.filter(function(f){ return (f.name||'').toLowerCase().indexOf(q)>=0; });
+    if(wsSort==='name') a.sort(function(x,y){ return String(x.name).localeCompare(String(y.name)); });
+    else if(wsSort==='size') a.sort(function(x,y){ return (Number(y.size)||0)-(Number(x.size)||0); });
+    else a.sort(function(x,y){ return (Number(y.at)||0)-(Number(x.at)||0); });
     if(limit) a=a.slice(0,limit);
-    if(!a.length){ el.innerHTML='<div class="empty">Nog geen bestanden. Sleep er een hierboven.</div>'; return; }
+    if(!a.length){ el.innerHTML=all.length?'<div class="empty">Geen bestand gevonden voor "'+esc(q)+'".</div>':'<div class="empty">Nog geen bestanden. Sleep er een hierboven.</div>'; return; }
     el.innerHTML=a.map(fileRow).join('');
     el.querySelectorAll('[data-del]').forEach(function(b){
       b.onclick=function(){
         var id=b.getAttribute('data-del');
         setFiles(getFiles().filter(function(f){ return f.id!==id; }));
         notify('Bestand verwijderd');
+        renderList(el,limit);
+      };
+    });
+    el.querySelectorAll('[data-ren]').forEach(function(b){
+      b.onclick=function(){
+        var id=b.getAttribute('data-ren');
+        var cur=getFiles().filter(function(f){ return f.id===id; })[0];
+        if(!cur) return;
+        var name=prompt('Nieuwe naam', cur.name);
+        if(!name||!name.trim()) return;
+        var files=getFiles().map(function(f){ if(f.id===id) f.name=name.trim(); return f; });
+        setFiles(files);
+        notify('Naam gewijzigd');
         renderList(el,limit);
       };
     });
@@ -108,11 +129,19 @@
 
   window.renderFiles=function(){
     var a=getFiles();
-    shell('VYNE / WORKSPACE','Files','Alles wat je via Dropzone hebt opgeslagen. Tik op download om het terug te halen.',
+    var used=totalSize(a), pct=Math.min(100, Math.round(used/MAX_TOTAL*100));
+    shell('VYNE / WORKSPACE','Files','',
       '<div class="card span-12">'+
-        '<div class="actions" style="justify-content:space-between;align-items:center;margin-bottom:12px">'+
-          '<div><strong>'+a.length+' bestanden</strong><div class="muted" style="font-size:12px">'+fmtSize(totalSize(a))+' van 2,5 MB gebruikt</div></div>'+
+        '<div class="actions" style="justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap">'+
+          '<div><strong>'+a.length+' bestanden</strong><div class="muted" style="font-size:12px">'+fmtSize(used)+' van 2,5 MB gebruikt</div></div>'+
           '<div class="actions"><button class="btn secondary" id="filesUp">Uploaden</button><button class="btn ghost" id="filesClear">Alles wissen</button></div>'+
+        '</div>'+
+        '<div style="height:6px;background:#0a1826;border-radius:99px;overflow:hidden;margin-bottom:14px"><div style="height:100%;width:'+pct+'%;background:#76e3c0"></div></div>'+
+        '<div class="row" style="margin-bottom:12px">'+
+          '<input class="input" id="filesSearch" placeholder="Zoek op naam..." value="'+esc(wsQuery)+'">'+
+          '<select class="input" id="filesSort" style="flex:0 0 150px">'+
+            '<option value="new">Nieuwste</option><option value="name">Naam</option><option value="size">Grootste</option>'+
+          '</select>'+
         '</div>'+
         '<div id="filesList"></div>'+
       '</div>'+
@@ -122,6 +151,10 @@
     var input=document.getElementById('filesInput');
     document.getElementById('filesUp').onclick=function(){ input.click(); };
     input.onchange=function(){ handleFiles(input.files,list); input.value=''; };
+    document.getElementById('filesSearch').oninput=function(){ wsQuery=this.value; renderList(list,0); };
+    var sortEl=document.getElementById('filesSort');
+    sortEl.value=wsSort;
+    sortEl.onchange=function(){ wsSort=this.value; renderList(list,0); };
     document.getElementById('filesClear').onclick=function(){
       if(!getFiles().length) return;
       if(confirm('Alle bestanden wissen?')){ setFiles([]); renderFiles(); notify('Bibliotheek leeg'); }
@@ -149,7 +182,7 @@
           '<div><div class="eyebrow">SPACE</div><h2 style="margin:6px 0 0">'+esc(s.emoji||'◫')+' '+esc(s.name)+'</h2></div>'+
           '<button class="btn secondary" id="spBack">Terug</button>'+
         '</div>'+
-        '<p class="muted">'+esc(s.desc||'Geen beschrijving')+'</p>'+
+        '<div class="row" style="margin-top:10px"><input class="input" id="spEditName" value="'+esc(s.name)+'" placeholder="Naam"><input class="input" id="spEditDesc" value="'+esc(s.desc||'')+'" placeholder="Waar is het voor?"></div>'+
         '<textarea class="input" id="spNote" rows="12" style="width:100%;resize:vertical">'+esc(s.note||'')+'</textarea>'+
         '<div class="actions" style="margin-top:12px"><button class="btn" id="spSave">Opslaan</button><button class="btn ghost" id="spDel">Space wissen</button></div>'+
       '</div>';
@@ -178,9 +211,11 @@
     }else{
       document.getElementById('spBack').onclick=function(){ openSpace=null; renderSpaces(); };
       document.getElementById('spSave').onclick=function(){
+        var nm=document.getElementById('spEditName').value.trim();
+        if(!nm){ notify('Geef je space een naam'); return; }
         var s2=getSpaces();
-        s2=s2.map(function(x){ if(x.id===openSpace) x.note=document.getElementById('spNote').value; return x; });
-        setSpaces(s2); notify('Opgeslagen');
+        s2=s2.map(function(x){ if(x.id===openSpace){ x.note=document.getElementById('spNote').value; x.name=nm; x.desc=document.getElementById('spEditDesc').value.trim(); } return x; });
+        setSpaces(s2); notify('Opgeslagen'); renderSpaces();
       };
       document.getElementById('spDel').onclick=function(){
         if(!confirm('Deze space wissen?')) return;
