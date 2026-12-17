@@ -495,32 +495,72 @@ function render(page='home'){
 
   if(page==='home'){
 
+    const scoresAll=saved('scores',[]).slice().sort((a,b)=>b.score-a.score);
+    const topScores=scoresAll.slice(0,3);
+    const openTasks=saved('tasks',[]).filter(t=>!t.done).slice(0,4);
+    const lastNotes=saved('notes',[]).slice().reverse().slice(0,3);
+    const displayName=currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE';
+
+    let day=null, lessons=[], nowLesson=null;
+    try{
+      if(typeof agendaToday==='function'){
+        day=agendaToday();
+        if(day&&typeof agendaGet==='function') lessons=agendaGet()[day]||[];
+        if(day&&typeof agendaNow==='function') nowLesson=agendaNow(day);
+      }
+    }catch(e){}
+    const dayLabel=day&&typeof AGENDA_LABEL!=='undefined'?AGENDA_LABEL[day]:'Vandaag';
+
     shell(
       'VYNE',
       'Your digital world.',
       '',
       `<div class="grid">
 
-        <div class="card span-8 welcome">
-          <div class="actions">
-            <button class="btn" data-page="arcade">Arcade ↗</button>
-            <button class="btn secondary" data-page="study">Study</button>
+        <div class="card span-8">
+          <div class="eyebrow">ROOSTER</div>
+          <h2>${dayLabel}</h2>
+          ${lessons.length?lessons.map(l=>`
+            <div class="feature-row">
+              <div>
+                <strong>${esc(l.subject)}</strong>
+                <small>${esc(l.start||'')}${l.end?' – '+esc(l.end):''}${l.room?' · '+esc(l.room):''}</small>
+              </div>
+              ${nowLesson&&nowLesson.n===l.n?'<span class="pill">nu</span>':''}
+            </div>`).join(''):'<div class="empty">Geen lessen vandaag.</div>'}
+          <div class="actions" style="margin-top:10px">
+            <button class="btn secondary" data-page="calendar">Agenda</button>
           </div>
         </div>
 
         <div class="card span-4">
           <div class="eyebrow">PROFILE</div>
-          <h2 style="margin-top:12px">
-            ${esc(currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE')}
-          </h2>
-          <div class="actions">
+          <h2 style="margin-top:12px">${esc(displayName)}</h2>
+          <div class="actions" style="margin-top:10px">
             <button class="btn secondary" data-page="settings">Profile settings</button>
           </div>
         </div>
 
-        ${card('Study','','span-4')}
-        ${card('Productivity','','span-4')}
-        ${card('Arcade','','span-4')}
+        <div class="card span-4">
+          <div class="eyebrow">TAKEN</div>
+          <h2>${openTasks.length} open</h2>
+          ${openTasks.length?openTasks.map(t=>`<div class="feature-row"><strong>${esc(t.text)}</strong></div>`).join(''):'<div class="empty">Geen open taken.</div>'}
+          <div class="actions"><button class="btn secondary" data-page="tasks">Alle taken</button></div>
+        </div>
+
+        <div class="card span-4">
+          <div class="eyebrow">NOTITIES</div>
+          <h2>${saved('notes',[]).length} opgeslagen</h2>
+          ${lastNotes.length?lastNotes.map(n=>`<div class="feature-row"><div><strong>${esc(n.title)}</strong><small>${esc((n.body||'').slice(0,50))}</small></div></div>`).join(''):'<div class="empty">Nog geen notities.</div>'}
+          <div class="actions"><button class="btn secondary" data-page="notes">Alle notities</button></div>
+        </div>
+
+        <div class="card span-4">
+          <div class="eyebrow">ARCADE</div>
+          <h2>${scoresAll.length} potjes</h2>
+          ${topScores.length?topScores.map(x=>`<div class="feature-row"><strong>${esc(x.game)}</strong><span class="arrow">${esc(x.score)}</span></div>`).join(''):'<div class="empty">Nog geen scores.</div>'}
+          <div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div>
+        </div>
 
       </div>`
     );
