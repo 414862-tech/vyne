@@ -588,19 +588,23 @@ function render(page='home'){
 
   }else if(page==='leaderboard'){
 
-    let scores=saved('scores',[]).sort((a,b)=>b.score-a.score);
+    let scores=saved('scores',[]).slice().sort((a,b)=>b.score-a.score);
+    const lbName=currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE';
 
     shell(
       'VYNE / ARCADE',
       'Leaderboards',
-      'Your personal records, synced to your account.',
+      '',
       `<div class="card">
-        <h2>Mijn records</h2>
+        <h2>Leaderboard</h2>
         ${scores.length
           ?scores.map((s,i)=>`
             <div class="feature-row">
-              <strong>#${i+1} ${esc(s.game)}</strong>
-              <span class="arrow">${s.score} pts</span>
+              <div>
+                <strong>#${i+1} ${esc(s.game)}</strong>
+                <small>@${esc(lbName)}</small>
+              </div>
+              <span class="arrow">${esc(s.score)} pts</span>
             </div>
           `).join('')
           :'<div class="empty">Nog geen scores. Speel een potje.</div>'
