@@ -6,6 +6,7 @@
 let activeConv = null;
 let socialPoll = null;
 const nameCache = {};
+const roleCache = {};
 
 function stopSocialPoll(){
   if(socialPoll){ clearInterval(socialPoll); socialPoll = null; }
@@ -15,14 +16,32 @@ async function nameMap(ids){
   const need = Array.from(new Set((ids || []).filter(id => id && !nameCache[id])));
   if(!need.length) return nameCache;
 
-  const { data, error } = await supabaseClient.from('profiles').select('id,username').in('id', need);
+  const { data, error } = await supabaseClient.from('profiles').select('id,username,role').in('id', need);
   if(error) console.warn('VYNE names:', error.message);
-  (data || []).forEach(p => { nameCache[p.id] = p.username; });
+  (data || []).forEach(p => { nameCache[p.id] = p.username; roleCache[p.id] = p.role || 'member'; });
   return nameCache;
 }
 
 function displayName(id){
   return nameCache[id] || 'member';
+}
+
+function roleBadgeHTML(role){
+  if(role === 'founder') return '<span class="role-badge rb-gold">FOUNDER</span>';
+  if(role === 'cofounder') return '<span class="role-badge rb-silver">CO-FOUNDER</span>';
+  return '';
+}
+
+function nameHtml(id){
+  const role = roleCache[id] || 'member';
+  const cls = role === 'founder' ? ' nm-gold' : (role === 'cofounder' ? ' nm-silver' : '');
+  return '<span class="nm' + cls + '">' + esc(displayName(id)) + '</span>' + roleBadgeHTML(role);
+}
+
+function memberLineHtml(members){
+  return (members || [])
+    .map(m => (m.id === currentUser.id ? nameHtml(m.id) + ' (jij)' : nameHtml(m.id)))
+    .join(' · ');
 }
 
 function memberLine(members){
@@ -162,7 +181,7 @@ async function renderThread(){
         <button class="btn secondary" id="backSocial" style="flex:0 0 auto">←</button>
         <div style="flex:1">
           <strong>${esc(c.name || 'Chat')}</strong>
-          <small class="muted thread-sub">${esc(isGroup ? memberLine(people) : (c.sub || ''))}</small>
+          <small class="muted thread-sub">${isGroup ? memberLineHtml(people) : esc(c.sub || '')}</small>
         </div>
         ${isGroup ? '<button class="btn secondary" id="toggleAddMember" style="flex:0 0 auto">＋ Lid</button>' : ''}
       </div>
@@ -214,7 +233,7 @@ async function loadMessages(){
   box.innerHTML = (data || []).map(m => {
     const mine = m.sender_id === currentUser.id;
     return `<div class="msg ${mine ? 'mine' : ''}">
-      ${group && !mine ? '<span class="msg-name">' + esc(displayName(m.sender_id)) + '</span>' : ''}
+      ${group && !mine ? '<span class="msg-name">' + nameHtml(m.sender_id) + '</span>' : ''}
       <div class="bubble">${esc(m.body)}</div>
     </div>`;
   }).join('') || '<div class="empty">Nog geen berichten. Zeg iets.</div>';
@@ -359,7 +378,7 @@ async function renderGroups(){
         <div class="feature-row">
           <div class="conv-main">
             <strong>${esc(g.name)}</strong>
-            <small>${(g.members || []).length} leden · ${esc(memberLine(g.members))}</small>
+            <small>${(g.members || []).length} leden · ${memberLineHtml(g.members)}</small>
             <small>${esc(String(g.last).slice(0, 55))}</small>
           </div>
           <button class="btn secondary" data-open-conv="${esc(g.id)}">Open</button>
