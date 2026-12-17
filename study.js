@@ -363,6 +363,7 @@ function studyGrade(good){
 
   if (good){
     srsSession.right += 1;
+    if (typeof achOnStudy === 'function'){ try { achOnStudy(); } catch(e){} }
   } else {
     srsSession.wrong += 1;
     const back = Math.min(srsSession.queue.length, 3);
