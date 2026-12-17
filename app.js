@@ -567,6 +567,9 @@ function render(page='home'){
   }else if(page==='study'){
     studyPage();
 
+  }else if(page==='versus'){
+    versusPage();
+
   }else if(page==='arcade'){
 
     shell(
@@ -575,7 +578,8 @@ function render(page='home'){
       'Small games, friendly competition and personal records.',
       `<div class="row" style="margin-bottom:18px">
         <input class="input" id="gameSearch" placeholder="Search games...">
-        <span class="pill" style="flex:0 0 auto">15 games · Live</span>
+        <button class="btn" data-page="versus" style="flex:0 0 auto">Samen spelen</button>
+        <span class="pill" style="flex:0 0 auto">14 games · Live</span>
       </div>
       <div class="game-grid" id="gameGrid">${gameCards()}</div>
       ${typeof achSectionHTML==='function'?achSectionHTML():''}`
@@ -807,7 +811,6 @@ function gameCards(){
     ['Schaak','Tegen de computer','♞','chess'],
     ['Sudoku','Lossen op drie niveaus','9','sudoku'],
     ['VYNE Racing','Ontwijk het verkeer','\ud83c\udfce','racing'],
-    ['Pixel Quest','Pak gems, mijd spoken','\ud83d\udc7e','pixel'],
     ['Astro Run','Vlieg door de astero\u00efden','\ud83d\ude80','astro']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
@@ -1054,7 +1057,6 @@ function startGame(type){
     sudoku:'Sudoku',
     word:'Word Challenge',
     racing:'VYNE Racing',
-    pixel:'Pixel Quest',
     astro:'Astro Run'
   };
 
@@ -1104,7 +1106,6 @@ function startGame(type){
   else if(type==='chess'&&typeof chessGame==='function')chessGame(m);
   else if(type==='sudoku'&&typeof sudokuGame==='function')sudokuGame(m);
   else if(type==='racing'&&typeof racingGame==='function')racingGame(m);
-  else if(type==='pixel'&&typeof pixelGame==='function')pixelGame(m);
   else if(type==='astro'&&typeof astroGame==='function')astroGame(m);
   else{
     m.innerHTML=`
