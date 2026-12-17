@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="description" content="VYNE — your digital world.">
   <link rel="stylesheet" href="style.css?v=13">
-  <meta name="vyne-build" content="v22">
+  <meta name="vyne-build" content="v23">
 </head>
 <body>
 <div class="app">
@@ -19,6 +19,7 @@
     <div class="workspace-label">WORKSPACE</div>
     <nav id="nav">
       <button class="nav-item active" data-page="home"><span>⌂</span> Overview</button>
+      <button class="nav-item" data-page="profile"><span>◉</span> Profiel</button>
       <div class="nav-group">
         <button class="nav-item group-toggle" data-group="ai"><span>✳</span> AI <b>⌄</b></button>
         <div class="subnav" data-sub="ai"><button data-page="ai">AI Chat</button><button data-page="voice">AI Voice</button></div>
@@ -50,7 +51,7 @@
     </nav>
     <div class="sidebar-bottom">
       <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
-      <div class="user-mini"><div class="avatar">V</div><div><strong id="userMiniName">VYNE Member</strong><small>Cloud sync</small></div><span class="dots">•••</span></div>
+      <div class="user-mini" data-page="profile" style="cursor:pointer"><div class="avatar">V</div><div><strong id="userMiniName">VYNE Member</strong><small>Cloud sync</small></div><span class="dots">•••</span></div>
     </div>
   </aside>
   <main class="main">
@@ -62,7 +63,7 @@
 <div class="toast" id="toast"></div>
 <script src="study.js?v=11"></script>
 <script src="agenda.js?v=9"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <script src="achievements.js?v=2"></script>
 <script src="versus.js?v=1"></script>
 <script src="workspace.js?v=2"></script>
