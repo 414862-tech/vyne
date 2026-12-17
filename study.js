@@ -200,10 +200,8 @@ function studyRenderDecks(){
       '<div class="deck-bar"><i style="width:' + st.pct + '%"></i></div>' +
       '<div class="deck-foot"><span>' + st.pct + '% geleerd</span><span>' + (st.due ? 'nog ' + st.due + ' te doen' : 'bijgewerkt') + '</span></div>' +
       '<div class="deck-actions">' +
-        '<button class="btn" data-srs-start="' + d.id + '" data-mode="mix">Gemengd</button>' +
-        '<button class="btn secondary" data-srs-start="' + d.id + '" data-mode="type">Typen</button>' +
-        '<button class="btn ghost" data-srs-start="' + d.id + '" data-mode="cards">Kaarten</button>' +
-        '<button class="btn ghost deck-all" data-srs-all="' + d.id + '" data-mode="mix">Alles</button>' +
+        '<button class="btn" data-srs-start="' + d.id + '" data-mode="type">Typen</button>' +
+        '<button class="btn ghost deck-all" data-srs-all="' + d.id + '" data-mode="type">Alles</button>' +
       '</div>' +
     '</article>';
   }).join('');
@@ -213,7 +211,7 @@ function studyRenderDecks(){
     '<div class="card" style="padding:18px">' +
       '<div class="eyebrow">IMPORT</div>' +
       '<h3 style="margin:6px 0 6px">Lijst toevoegen</h3>' +
-      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: gemengd, typen of kaarten.</p>' +
+      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: typen of alles.</p>' +
       '<div class="row" style="margin-top:14px">' +
         '<input class="input" id="srsName" placeholder="Naam van de lijst, bijvoorbeeld Frans Unite 3">' +
         '<input class="input" id="srsUrl" placeholder="Of plak een StudyGo-link (optioneel)">' +
@@ -247,7 +245,7 @@ function studyStart(deckId, mode, all){
 
   srsSession = {
     deckId: deckId,
-    mode: mode || 'mix',
+    mode: 'type',
     queue: queue.map(function(c){ return c.id; }),
     right: 0,
     wrong: 0,
@@ -294,14 +292,12 @@ function studyNext(){
   const card = deck.cards.filter(function(c){ return c.id === cardId; })[0];
   if (!card){ srsSession.queue.shift(); studyNext(); return; }
 
-  let kind = 'cards';
-  if (srsSession.mode === 'type') kind = 'type';
-  else if (srsSession.mode === 'mix') kind = (srsSession.seen % 2 === 0) ? 'type' : 'cards';
+  let kind = 'type';
   srsSession.seen += 1;
   srsSession.kind = kind;
   srsSession.checked = false;
 
-  const modeLabel = srsSession.mode === 'mix' ? 'Gemengd' : (srsSession.mode === 'type' ? 'Typen' : 'Kaarten');
+  const modeLabel = 'Typen';
 
   let body = '';
   if (kind === 'type'){
