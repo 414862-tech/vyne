@@ -19,7 +19,7 @@ function renderAI(){
           <div style="align-self:${m.role === 'user' ? 'flex-end' : 'flex-start'};max-width:85%;
             background:${m.role === 'user' ? '#1d4a41' : '#14283b'};
             border:1px solid #294158;border-radius:12px;padding:10px 13px;white-space:pre-wrap">${esc(m.content)}</div>`).join('')
-          : '<div class="empty">Vraag maar iets. Alles wat je typt blijft in jouw account.</div>'}
+          : '<div class="empty">Vraag maar iets.</div>'}
       </div>
 
       <div class="row">
@@ -31,9 +31,6 @@ function renderAI(){
         <button class="btn secondary" id="aiClear">Clear chat</button>
       </div>
 
-      <p class="muted" style="margin-top:10px">
-        Gaat via je eigen serverfunctie. Werkt zodra de AI key in Vercel staat.
-      </p>
     </div>`
   );
 }
@@ -46,10 +43,10 @@ function renderVoice(){
     'AI Voice',
     'Praat tegen VYNE en laat het antwoord voorlezen.',
     `<div class="card span-12" style="text-align:center">
-      <div class="stat" id="voiceState">Ready</div>
+      <div class="stat" id="voiceState">Klaar</div>
       <p class="muted">${supported ? 'Tik op start en praat.' : 'Spraak invoeren werkt niet in deze browser. Gebruik Chrome.'}</p>
       <div class="actions" style="justify-content:center">
-        <button class="btn" id="voiceStart">Start listening</button>
+        <button class="btn" id="voiceStart">Start</button>
         <button class="btn secondary" id="voiceStop">Stop</button>
       </div>
       <div id="voiceLog" class="muted" style="margin-top:16px;white-space:pre-wrap"></div>
