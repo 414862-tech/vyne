@@ -7,7 +7,15 @@ var vsRoom = null;
 const VS_GAMES = [
   { key: 'dash',   name: 'VYNE Dash',    icon: '\u25c7', desc: 'Spring zo ver als je kan' },
   { key: 'racing', name: 'VYNE Racing',  icon: '\u2691', desc: 'Ontwijk het verkeer' },
-  { key: 'astro',  name: 'Astro Run',    icon: '\u2726', desc: 'Vlieg door de astero\u00efden' }
+  { key: 'astro',  name: 'Astro Run',    icon: '\u2726', desc: 'Vlieg door de astero\u00efden' },
+  { key: 'snake',  name: 'Snake',        icon: '\u25cb', desc: 'Eet zoveel mogelijk punten' },
+  { key: '2048',   name: '2048',         icon: '\u25a6', desc: 'Haal de hoogste tegel' },
+  { key: 'memory', name: 'Memory',       icon: '\u25c8', desc: 'Vind de paren het snelst' },
+  { key: 'breakout', name: 'Breakout',   icon: '\u25a4', desc: 'Breek alle blokken' },
+  { key: 'bird',   name: 'VYNE Bird',    icon: '\u25c6', desc: 'Fladder tussen de buizen' },
+  { key: 'invaders', name: 'Space Invaders', icon: '\u25a3', desc: 'Verdedig je basis' },
+  { key: 'blocks', name: 'Block Drop',   icon: '\u25a6', desc: 'Stapel de blokken' },
+  { key: 'word',   name: 'Word Challenge', icon: 'Aa', desc: 'Raad het woord' }
 ];
 
 function vsName(kind){
@@ -157,6 +165,14 @@ function versusGame(host, kind){
       if (kind === 'dash' && typeof dashGame === 'function') dashGame(mount);
       else if (kind === 'racing' && typeof racingGame === 'function') racingGame(mount);
       else if (kind === 'astro' && typeof astroGame === 'function') astroGame(mount);
+      else if (kind === 'snake' && typeof snakeGame === 'function') snakeGame(mount);
+      else if (kind === '2048' && typeof game2048 === 'function') game2048(mount);
+      else if (kind === 'memory' && typeof memoryGame === 'function') memoryGame(mount);
+      else if (kind === 'breakout' && typeof breakoutGame === 'function') breakoutGame(mount);
+      else if (kind === 'bird' && typeof birdGame === 'function') birdGame(mount);
+      else if (kind === 'invaders' && typeof invadersGame === 'function') invadersGame(mount);
+      else if (kind === 'blocks' && typeof blocksGame === 'function') blocksGame(mount);
+      else if (kind === 'word' && typeof wordGame === 'function') wordGame(mount);
       status('Jouw run loopt. Score komt automatisch binnen.');
       return;
     }
