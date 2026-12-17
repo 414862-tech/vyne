@@ -680,11 +680,11 @@ function render(page='home'){
       'Summary Dropper',
       '',
       `<div class="card">
-        <textarea id="summaryText" placeholder="Plak je samenvatting hier..."></textarea>
+        <textarea id="summaryText" placeholder="Plak je samenvatting hier..." style="min-height:200px"></textarea>
         <div class="actions">
           <button class="btn" id="makeQuestions">Maak oefenvragen</button>
         </div>
-        <div id="summaryOutput"></div>
+        <div id="summaryOutput" style="margin-top:16px"></div>
       </div>`
     );
 
@@ -892,31 +892,49 @@ document.addEventListener('click',e=>{
   if(action.id==='makeQuestions'){
     const input=document.getElementById('summaryText');
     const out=document.getElementById('summaryOutput');
-
-    if(!input||!out)return;
+    if(!input||!out) return;
 
     const t=input.value.trim();
+    if(!t){ notify('Plak eerst een samenvatting'); return; }
 
-    if(!t){
-      notify('Paste a summary first');
-      return;
-    }
+    out.innerHTML='<p class="muted">Vragen maken...</p>';
 
-    const lines=t.split(/[.!?\n]+/)
-      .map(x=>x.trim())
-      .filter(x=>x.length>15);
+    const prompt='Maak 5 oefenvragen met korte antwoorden op basis van deze samenvatting. Gebruik alleen de stof hieronder. Antwoord in het Nederlands. Geef alleen geldige JSON terug in dit formaat: [{"vraag":"...","antwoord":"..."}].\n\nSAMENVATTING:\n'+t.slice(0,3500);
 
-    out.innerHTML=
-      '<div class="section-title">Practice prompts</div>'+
-      (
-        lines.length
-          ?lines.map((x,i)=>`
-            <div class="feature-row">
-              <strong>${i+1}. Explain this in your own words: ${esc(x)}</strong>
-            </div>
-          `).join('')
-          :'<p class="muted">Add a few complete points to your summary.</p>'
-      );
+    (async () => {
+      let list=[];
+      try{
+        const raw=await aiRequest([{ role:'user', content:prompt }]);
+        const txt=String(raw).replace(/```json/g,'').replace(/```/g,'').trim();
+        const a=txt.indexOf('['), b=txt.lastIndexOf(']');
+        if(a>=0 && b>a) list=JSON.parse(txt.slice(a,b+1));
+      }catch(err){
+        out.innerHTML='<p class="muted">Vragen maken lukte niet: '+esc(err.message||'fout')+'</p>';
+        return;
+      }
+
+      list=Array.isArray(list)?list.filter(x=>x&&x.vraag&&x.antwoord).slice(0,8):[];
+      if(!list.length){
+        out.innerHTML='<p class="muted">Geen vragen teruggekregen. Probeer het nog eens.</p>';
+        return;
+      }
+
+      out.innerHTML='<div class="section-title">Oefenvragen</div>'+list.map((q,i)=>`
+        <div class="card" style="margin-bottom:10px;padding:14px">
+          <strong>${i+1}. ${esc(q.vraag)}</strong>
+          <div class="muted sum-answer" hidden style="margin-top:8px">${esc(q.antwoord)}</div>
+          <div class="actions" style="margin-top:8px"><button class="btn secondary" data-sum-toggle="${i}">Toon antwoord</button></div>
+        </div>`).join('');
+
+      out.querySelectorAll('[data-sum-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          const ans = btn.closest('.card').querySelector('.sum-answer');
+          if(!ans) return;
+          ans.hidden = !ans.hidden;
+          btn.textContent = ans.hidden ? 'Toon antwoord' : 'Verberg antwoord';
+        };
+      });
+    })();
 
     return;
   }
