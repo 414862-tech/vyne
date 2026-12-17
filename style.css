@@ -602,3 +602,35 @@ body{
 @media(max-width:850px){
   .topbar{position:relative}
 }
+
+
+/* ===== Build 004 — Study lijsten, typen en gemengd leren ===== */
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.deck{display:flex;flex-direction:column;gap:13px;padding:20px;border-radius:20px;border:1px solid #234058;background:radial-gradient(130% 120% at 100% 0%,#123a33 0%,#0c1b2b 58%,#0a1622 100%);transition:transform .18s,border-color .18s,box-shadow .18s}
+.deck:hover{border-color:#2f7f6c;transform:translateY(-2px);box-shadow:0 18px 40px #00000066}
+.deck-head{display:flex;align-items:center;gap:12px}
+.deck-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 18px 'Space Grotesk',sans-serif;color:#06231c;background:linear-gradient(150deg,#8af0d1,#4fc3a3);flex:0 0 auto}
+.deck-info{min-width:0}
+.deck-info h3{margin:0;font-size:16px;color:#f2faff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck-info p{margin:3px 0 0;font-size:11px;color:#8ea6ba}
+.deck-del{margin-left:auto;width:30px;height:30px;border-radius:9px;border:1px solid #2a4157;background:#0b1a28;color:#8ea6ba;font-size:16px;line-height:1;flex:0 0 auto}
+.deck-del:hover{border-color:#a2534f;color:#ffb4ae}
+.deck-bar{height:8px;border-radius:99px;background:#0a1a27;border:1px solid #1d3549;overflow:hidden}
+.deck-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4fc3a3,#a7f7dd);transition:width .3s}
+.deck-foot{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:.5px;color:#7f97ab;text-transform:uppercase}
+.deck-actions{display:flex;gap:8px;flex-wrap:wrap}
+.deck-actions .btn{flex:1 1 30%;min-width:82px;padding:11px 10px;font-size:12px;text-align:center}
+.deck-actions .deck-all{flex:0 0 auto;min-width:auto;opacity:.75}
+.type-wrap{display:flex;gap:9px;margin-top:16px}
+.type-input{font-size:17px;padding:15px 14px;text-align:center;letter-spacing:.3px}
+.type-input.good{border-color:#4fc3a3;box-shadow:0 0 0 2px #4fc3a322}
+.type-input.bad{border-color:#c8665f;box-shadow:0 0 0 2px #c8665f22}
+.type-fb{min-height:22px;text-align:center;font-size:13px;font-weight:600;margin:10px 0 0;color:#8ea6ba}
+.type-fb.good{color:#8af0d1}
+.type-fb.bad{color:#ffb4ae}
+@media(max-width:620px){
+  .type-wrap{flex-direction:column}
+  .type-input{font-size:16px}
+  .deck-grid{grid-template-columns:1fr}
+  .deck-actions .btn{flex:1 1 40%}
+}
