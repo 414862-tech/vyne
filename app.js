@@ -336,7 +336,7 @@ async function initAuth(){
     if(!logout){
       logout=document.createElement('button');
       logout.id='vyneLogout';
-      logout.textContent='Log out';
+      logout.textContent='Uitloggen';
 
       logout.addEventListener('click',async()=>{
         const {error}=await supabaseClient.auth.signOut();
@@ -347,6 +347,7 @@ async function initAuth(){
         }
 
         currentUser=null;
+        if(typeof stopMsgWatch==='function') stopMsgWatch();
         showAuth();
         setAuthMode('login');
       });
@@ -521,7 +522,7 @@ function render(page='home'){
           <div class="eyebrow">PROFILE</div>
           <h2 style="margin-top:12px">${esc(displayName)}</h2>
           <div class="actions" style="margin-top:10px">
-            <button class="btn secondary" data-page="settings">Profile settings</button>
+            <button class="btn secondary" data-page="profile">Bekijk profiel</button>
           </div>
         </div>
 
@@ -623,7 +624,7 @@ function render(page='home'){
     shell(
       'VYNE / PRODUCTIVITY',
       'Notes',
-      'Your notes sync to your account, so they follow you on every device.',
+      'Je notities synchroniseren met je account.',
       `<div class="grid">
 
         <div class="card span-8">
@@ -659,7 +660,7 @@ function render(page='home'){
     shell(
       'VYNE / PRODUCTIVITY',
       'Tasks',
-      'Your tasks sync to your account.',
+      'Je taken synchroniseren met je account.',
       `<div class="card">
         <div class="row">
           <input class="input" id="taskInput" placeholder="Nieuwe taak...">
@@ -917,12 +918,12 @@ document.addEventListener('click',e=>{
     const a=saved('notes',[]);
 
     a.unshift({
-      title:title.value||'Untitled',
+      title:title.value||'Zonder titel',
       body:body.value
     });
 
     store('notes',a);
-    notify('Note saved on this device');
+    notify('Notitie opgeslagen');
     render('notes');
     return;
   }
@@ -1004,28 +1005,6 @@ document.addEventListener('click',e=>{
     return;
   }
 
-  if(action.id==='addCard'){
-    const a=saved('deck',[]);
-    const q=document.getElementById('newQ')?.value.trim();
-    const v=document.getElementById('newA')?.value.trim();
-
-    if(q&&v){
-      a.push({q,a:v});
-      store('deck',a);
-      render('flashcards');
-    }
-
-    return;
-  }
-
-  if(action.id==='flipCard'){
-    const answer=document.getElementById('flashAnswer');
-
-    if(answer){
-      answer.hidden=!answer.hidden;
-      action.textContent=answer.hidden?'Show answer':'Hide answer';
-    }
-  }
 });
 
 /* GAME SEARCH */
@@ -1087,7 +1066,7 @@ function record(name,score){
   let a=saved('scores',[]);
   a.push({game:name,score});
   store('scores',a);
-  notify('Score synced to your account');
+  notify('Score opgeslagen');
 }
 
 function startGame(type){
@@ -1155,15 +1134,7 @@ function startGame(type){
   else if(type==='sudoku'&&typeof sudokuGame==='function')sudokuGame(m);
   else if(type==='racing'&&typeof racingGame==='function')racingGame(m);
   else if(type==='astro'&&typeof astroGame==='function')astroGame(m);
-  else{
-    m.innerHTML=`
-      <div class="stat">Coming next</div>
-      <p class="muted">
-        This game is in the planned Arcade lineup.
-        The first playable set is Snake, 2048, Memory and Word Challenge.
-      </p>
-    `;
-  }
+
 }
 
 /* SNAKE */
