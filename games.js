@@ -608,7 +608,7 @@ function dashGame(m){
         puff(air ? 8 : 4);
       }
 
-      vy -= GRAV * dt;
+      vy += GRAV * dt;
       y += vy * dt;
 
       if (y <= 0){
