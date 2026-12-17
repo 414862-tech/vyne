@@ -465,3 +465,217 @@ document.addEventListener('keydown', e => {
     if(v){ e.target.value = ''; addGroupMember(v); }
   }
 });
+
+/* ============================================================
+   VYNE MELDINGEN — bell, ongelezen teller en browservalidatie
+   ============================================================ */
+
+let msgWatchTimer = null;
+let notifBox = [];
+let notifUnread = 0;
+
+function notifKey(){ return 'vyne_notif_' + (currentUser ? currentUser.id : 'guest'); }
+function seenKey(){ return 'vyne_msgseen_' + (currentUser ? currentUser.id : 'guest'); }
+
+function loadNotifBox(){
+  try{
+    const raw = localStorage.getItem(notifKey());
+    if(raw){ const o = JSON.parse(raw); notifBox = Array.isArray(o.items) ? o.items : []; notifUnread = Number(o.unread) || 0; return; }
+  }catch(e){}
+  notifBox = []; notifUnread = 0;
+}
+
+function saveNotifBox(){
+  try{ localStorage.setItem(notifKey(), JSON.stringify({ items: notifBox.slice(0, 20), unread: notifUnread })); }catch(e){}
+}
+
+function updateNotifBadge(){
+  const el = document.getElementById('notifCount');
+  if(!el) return;
+  if(notifUnread > 0){
+    el.style.display = 'flex';
+    el.textContent = notifUnread > 9 ? '9+' : String(notifUnread);
+  }else{
+    el.style.display = 'none';
+  }
+}
+
+function ensureNotifPanel(){
+  let p = document.getElementById('notifPanel');
+  if(p) return p;
+  p = document.createElement('div');
+  p.id = 'notifPanel';
+  p.hidden = true;
+  p.style.cssText = 'position:fixed;right:16px;top:62px;width:min(340px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#0d1d2b;border:1px solid #294457;border-radius:16px;box-shadow:0 18px 60px #000a;z-index:9000;padding:12px';
+  document.body.appendChild(p);
+  return p;
+}
+
+function niceNotifTime(iso){
+  try{ return new Date(iso).toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; }
+}
+
+function renderNotifPanel(){
+  const p = ensureNotifPanel();
+  const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+  let head = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><strong>Meldingen</strong>' +
+    (notifBox.length ? '<button class="btn ghost" id="notifClear" style="padding:4px 8px;font-size:11px">Wissen</button>' : '') + '</div>';
+  if(perm === 'default'){
+    head += '<button class="btn secondary" id="notifPerm" style="width:100%;margin-bottom:8px">Browser-meldingen aanzetten</button>';
+  }else if(perm === 'denied'){
+    head += '<p class="muted" style="font-size:11px;margin:0 0 8px">Browser-meldingen staan uit in je browser.</p>';
+  }
+  const rows = notifBox.length ? notifBox.map(n =>
+    '<button data-notif-open="' + esc(n.conv) + '" style="display:block;width:100%;text-align:left;padding:10px;border:1px solid #1d3a52;border-radius:12px;background:#0a1826;color:#e8f5f1;margin-bottom:8px;cursor:pointer">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:12px">' + esc(n.title) + '</strong><span class="muted" style="font-size:10px">' + esc(n.time || '') + '</span></div>' +
+      '<div class="muted" style="font-size:12px;margin-top:3px">' + esc(n.body) + '</div>' +
+    '</button>'
+  ).join('') : '<div class="empty">Nog geen berichten.</div>';
+  p.innerHTML = head + rows;
+}
+
+async function collectMsgNotifs(){
+  if(!supabaseClient || !currentUser) return;
+  const mine = await supabaseClient.from('conversation_members').select('conversation_id').eq('user_id', currentUser.id);
+  const ids = Array.from(new Set((mine.data || []).map(r => r.conversation_id)));
+  if(!ids.length) return;
+
+  const [convs, members, msgs] = await Promise.all([
+    supabaseClient.from('conversations').select('id,kind,name').in('id', ids),
+    supabaseClient.from('conversation_members').select('conversation_id,user_id').in('conversation_id', ids),
+    supabaseClient.from('messages').select('id,conversation_id,body,sender_id,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(80)
+  ]);
+  const convRows = convs.data || [];
+  const memRows = members.data || [];
+  const msgRows = msgs.data || [];
+  if(!msgRows.length) return;
+
+  await nameMap(memRows.map(m => m.user_id).concat(msgRows.map(m => m.sender_id)));
+
+  const convMeta = {};
+  convRows.forEach(c => {
+    const others = memRows.filter(m => m.conversation_id === c.id && m.user_id !== currentUser.id);
+    convMeta[c.id] = {
+      kind: c.kind,
+      name: c.kind === 'group' ? (c.name || 'Groep') : (others[0] ? displayName(others[0].user_id) : 'Chat')
+    };
+  });
+
+  const seenRaw = localStorage.getItem(seenKey());
+  const seen = seenRaw ? Date.parse(seenRaw) : 0;
+  const latest = msgRows.reduce((mx, m) => Math.max(mx, Date.parse(m.created_at) || 0), 0);
+  const byMe = m => m.sender_id === currentUser.id;
+
+  if(!seenRaw){
+    const recent = msgRows.filter(m => !byMe(m)).slice(0, 8).map(m => {
+      const cm = convMeta[m.conversation_id] || { kind:'group', name:'Chat' };
+      const sender = displayName(m.sender_id);
+      return {
+        id: m.id,
+        conv: m.conversation_id,
+        title: cm.kind === 'group' ? (cm.name + ' · @' + sender) : ('@' + sender),
+        body: m.body,
+        time: niceNotifTime(m.created_at),
+        at: Date.parse(m.created_at) || 0
+      };
+    });
+    notifBox = recent;
+    notifUnread = 0;
+    saveNotifBox();
+    updateNotifBadge();
+    renderNotifPanel();
+    if(latest) localStorage.setItem(seenKey(), new Date(latest).toISOString());
+    return;
+  }
+
+  const fresh = msgRows
+    .filter(m => !byMe(m) && (Date.parse(m.created_at) || 0) > seen)
+    .sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0));
+
+  if(fresh.length){
+    const show = fresh.slice(-5);
+    show.forEach(m => {
+      const cm = convMeta[m.conversation_id] || { kind:'group', name:'Chat' };
+      const sender = displayName(m.sender_id);
+      const title = cm.kind === 'group' ? (cm.name + ' · @' + sender) : ('@' + sender);
+      notifBox.unshift({ id:m.id, conv:m.conversation_id, title, body:m.body, time:niceNotifTime(m.created_at), at:Date.parse(m.created_at) || 0 });
+    });
+    notifBox = notifBox.slice(0, 20);
+    notifUnread += show.length;
+    saveNotifBox();
+    updateNotifBadge();
+    renderNotifPanel();
+
+    show.forEach(m => {
+      const cm = convMeta[m.conversation_id] || { kind:'group', name:'Chat' };
+      const sender = displayName(m.sender_id);
+      const title = cm.kind === 'group' ? (cm.name + ' · @' + sender) : ('@' + sender);
+      if(typeof notify === 'function') notify('Nieuw bericht van ' + title);
+      if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){
+        try{
+          const n = new Notification('VYNE · ' + title, { body: m.body });
+          n.onclick = function(){ window.focus(); openConversation(m.conversation_id); n.close(); };
+        }catch(e){}
+      }
+    });
+  }
+
+  if(latest && latest > seen) localStorage.setItem(seenKey(), new Date(latest).toISOString());
+}
+
+function startMsgWatch(){
+  stopMsgWatch();
+  if(!currentUser) return;
+  loadNotifBox();
+  updateNotifBadge();
+  renderNotifPanel();
+  collectMsgNotifs().catch(() => {});
+  msgWatchTimer = setInterval(() => { collectMsgNotifs().catch(() => {}); }, 8000);
+}
+
+function stopMsgWatch(){
+  if(msgWatchTimer){ clearInterval(msgWatchTimer); msgWatchTimer = null; }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target instanceof Element ? e.target : null;
+  if(!t) return;
+
+  if(t.closest('#notifBell')){
+    const p = ensureNotifPanel();
+    p.hidden = !p.hidden;
+    if(!p.hidden){
+      notifUnread = 0;
+      saveNotifBox();
+      updateNotifBadge();
+      renderNotifPanel();
+    }
+    return;
+  }
+
+  if(t.closest('#notifClear')){
+    notifBox = [];
+    notifUnread = 0;
+    saveNotifBox();
+    updateNotifBadge();
+    renderNotifPanel();
+    return;
+  }
+
+  if(t.closest('#notifPerm')){
+    try{ Notification.requestPermission().then(() => renderNotifPanel()); }catch(err){}
+    return;
+  }
+
+  const op = t.closest('[data-notif-open]');
+  if(op){
+    ensureNotifPanel().hidden = true;
+    openConversation(op.getAttribute('data-notif-open'));
+    return;
+  }
+
+  if(!t.closest('#notifPanel')){
+    const p = document.getElementById('notifPanel');
+    if(p) p.hidden = true;
+  }
+});
