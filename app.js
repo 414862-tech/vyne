@@ -23,11 +23,11 @@ function notify(s){
 }
 
 function shell(eyebrow,title,desc,body){
-  content.innerHTML=`<div class="hero"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div><div class="date-chip">✦ &nbsp; YOUR DIGITAL WORLD</div></div>${body}`;
+  content.innerHTML=`<div class="hero"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div></div>${body}`;
 }
 
 function card(title,desc,span='span-4',extra=''){
-  return `<div class="card ${span}"><h2>${title}</h2><p>${desc}</p>${extra}</div>`;
+  return `<div class="card ${span}"><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}${extra}</div>`;
 }
 
 /* AUTHENTICATION */
@@ -496,67 +496,31 @@ function render(page='home'){
   if(page==='home'){
 
     shell(
-      'VYNE / WORKSPACE',
-      'Your digital world.',
-      'Everything you need, connected in one place.',
+      'VYNE',
+      'Overview',
+      '',
       `<div class="grid">
 
         <div class="card span-8 welcome">
-          <div class="eyebrow">WELCOME TO VYNE</div>
-          <h2>A calmer space for everything you do.</h2>
-          <p>Study, create, focus, play and stay connected. Your workspace starts here.</p>
-
           <div class="actions">
-            <button class="btn" data-page="arcade">Explore Arcade ↗</button>
-            <button class="btn secondary" data-page="study">Open Study</button>
+            <button class="btn" data-page="arcade">Arcade ↗</button>
+            <button class="btn secondary" data-page="study">Study</button>
           </div>
         </div>
 
         <div class="card span-4">
-          <div class="eyebrow">YOUR PROFILE</div>
+          <div class="eyebrow">PROFILE</div>
           <h2 style="margin-top:12px">
-            ${esc(currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE Member')}
+            ${esc(currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE')}
           </h2>
-          <p>Personal workspace</p>
-          <div class="stat">—</div>
-          <div class="stat-label">Activity stats appear when connected</div>
           <div class="actions">
             <button class="btn secondary" data-page="settings">Profile settings</button>
           </div>
         </div>
 
-        ${card('Study','Lists, flashcards and active recall.','span-4',`
-          <div class="feature-row">
-            <div class="feature-icon">▤</div>
-            <div>
-              <strong>Study workspace</strong>
-              <small>Learn with active recall</small>
-            </div>
-            <span class="arrow">↗</span>
-          </div>
-        `)}
-
-        ${card('Productivity','Notes, tasks and calendar in one place.','span-4',`
-          <div class="feature-row">
-            <div class="feature-icon">◷</div>
-            <div>
-              <strong>Daily planning</strong>
-              <small>Keep your day organised</small>
-            </div>
-            <span class="arrow">↗</span>
-          </div>
-        `)}
-
-        ${card('Arcade','Quick games, challenges and records.','span-4',`
-          <div class="feature-row">
-            <div class="feature-icon">⌁</div>
-            <div>
-              <strong>Game library</strong>
-              <small>Play directly inside VYNE</small>
-            </div>
-            <span class="arrow">↗</span>
-          </div>
-        `)}
+        ${card('Study','','span-4')}
+        ${card('Productivity','','span-4')}
+        ${card('Arcade','','span-4')}
 
       </div>`
     );
@@ -577,9 +541,8 @@ function render(page='home'){
       'Arcade',
       'Small games, friendly competition and personal records.',
       `<div class="row" style="margin-bottom:18px">
-        <input class="input" id="gameSearch" placeholder="Search games...">
+        <input class="input" id="gameSearch" placeholder="Zoek een game...">
         <button class="btn" data-page="versus" style="flex:0 0 auto">Samen spelen</button>
-        <span class="pill" style="flex:0 0 auto">14 games · Live</span>
       </div>
       <div class="game-grid" id="gameGrid">${gameCards()}</div>
       ${typeof achSectionHTML==='function'?achSectionHTML():''}`
@@ -594,7 +557,7 @@ function render(page='home'){
       'Leaderboards',
       'Your personal records, synced to your account.',
       `<div class="card">
-        <h2>Personal records</h2>
+        <h2>Mijn records</h2>
         ${scores.length
           ?scores.map((s,i)=>`
             <div class="feature-row">
@@ -602,7 +565,7 @@ function render(page='home'){
               <span class="arrow">${s.score} pts</span>
             </div>
           `).join('')
-          :'<div class="empty">No records yet. Play a game to set your first score.</div>'
+          :'<div class="empty">Nog geen scores. Speel een potje.</div>'
         }
       </div>`
     );
@@ -618,15 +581,15 @@ function render(page='home'){
       `<div class="grid">
 
         <div class="card span-8">
-          <input class="input" id="noteTitle" placeholder="Note title">
-          <textarea id="noteBody" placeholder="Write something..."></textarea>
+          <input class="input" id="noteTitle" placeholder="Titel">
+          <textarea id="noteBody" placeholder="Typ iets..."></textarea>
           <div class="actions">
-            <button class="btn" id="saveNote">Save note</button>
+            <button class="btn" id="saveNote">Opslaan</button>
           </div>
         </div>
 
         <div class="card span-4">
-          <h2>Saved notes</h2>
+          <h2>Mijn notities</h2>
           ${notes.length
             ?notes.map(n=>`
               <div class="feature-row">
@@ -636,7 +599,7 @@ function render(page='home'){
                 </div>
               </div>
             `).join('')
-            :'<div class="empty">No notes yet.</div>'
+            :'<div class="empty">Nog geen notities.</div>'
           }
         </div>
 
@@ -653,8 +616,8 @@ function render(page='home'){
       'Your tasks sync to your account.',
       `<div class="card">
         <div class="row">
-          <input class="input" id="taskInput" placeholder="Add a task...">
-          <button class="btn" id="addTask" style="flex:0 0 auto">Add</button>
+          <input class="input" id="taskInput" placeholder="Nieuwe taak...">
+          <button class="btn" id="addTask" style="flex:0 0 auto">Toevoegen</button>
         </div>
 
         <div id="taskList">
@@ -663,7 +626,7 @@ function render(page='home'){
               <input type="checkbox" data-task="${i}" ${t.done?'checked':''}>
               <span>${esc(t.text)}</span>
             </label>
-          `).join('')||'<div class="empty">Nothing here yet. Add your first task.</div>'}
+          `).join('')||'<div class="empty">Nog geen taken.</div>'}
         </div>
       </div>`
     );
@@ -673,11 +636,11 @@ function render(page='home'){
     shell(
       'VYNE / STUDY',
       'Summary Dropper',
-      'Paste a summary and turn it into study prompts. AI question generation will be connected in a later build.',
+      '',
       `<div class="card">
-        <textarea id="summaryText" placeholder="Paste your summary here..."></textarea>
+        <textarea id="summaryText" placeholder="Plak je samenvatting hier..."></textarea>
         <div class="actions">
-          <button class="btn" id="makeQuestions">Create practice prompts</button>
+          <button class="btn" id="makeQuestions">Maak oefenvragen</button>
         </div>
         <div id="summaryOutput"></div>
       </div>`
@@ -685,26 +648,24 @@ function render(page='home'){
 
   }else if(page==='flashcards'){
 
-    let deck=saved('deck',[
-      {q:'What is active recall?',a:'Actively retrieving information from memory.'}
-    ]);
+    let deck=saved('deck',[]);
 
     shell(
       'VYNE / STUDY',
       'Flashcards',
-      'A tiny starter deck. Add your own cards and practise.',
+      '',
       `<div class="card">
         <div id="flashCard" class="game-stage">
           <div class="eyebrow">CARD 1 / ${deck.length}</div>
-          <h2 id="flashQuestion">${esc(deck[0]?.q||'No cards')}</h2>
+          <h2 id="flashQuestion">${esc(deck[0]?.q||'Nog geen kaarten')}</h2>
           <p id="flashAnswer" hidden>${esc(deck[0]?.a||'')}</p>
-          <button class="btn secondary" id="flipCard">Show answer</button>
+          <button class="btn secondary" id="flipCard">Antwoord</button>
         </div>
 
         <div class="row" style="margin-top:15px">
-          <input class="input" id="newQ" placeholder="Question">
-          <input class="input" id="newA" placeholder="Answer">
-          <button class="btn" id="addCard" style="flex:0 0 auto">Add</button>
+          <input class="input" id="newQ" placeholder="Vraag">
+          <input class="input" id="newA" placeholder="Antwoord">
+          <button class="btn" id="addCard" style="flex:0 0 auto">Toevoegen</button>
         </div>
       </div>`
     );
@@ -771,27 +732,13 @@ function render(page='home'){
 
   }else{
 
-    let descriptions={
-      study:'Import supported study lists, practise with active recall and track your progress.',
-      calendar:'Calendar workspace. iPhone, laptop and Magister connections need authorised integrations.',
-      music:'Connect supported music services and organise your playlists.',
-      social:'Friends, private chats and groups. Accounts and moderation are not connected in this preview.',
-      groups:'Create spaces for group conversations and shared study.',
-      dropzone:'Move files between your devices after secure uploads are connected.',
-      files:'Your VYNE file library will live here.',
-      spaces:'Separate spaces for school, private life and projects.',
-      command:'Quickly jump to any part of your VYNE workspace.',
-      settings:'Manage your profile, preferences and account connections.',
-      voice:'Talk to your VYNE AI when voice services are connected.'
-    };
-
     shell(
       'VYNE / WORKSPACE',
       titles[page]||'Workspace',
-      descriptions[page]||'This section is part of the VYNE blueprint.',
+      '',
       `<div class="card">
         <div class="empty">
-          This module is in the VYNE build plan. The preview does not pretend that unfinished online services already work.
+          Nog niets hier.
         </div>
       </div>`
     );
@@ -822,7 +769,7 @@ function gameCards(){
       <div class="game-info">
         <h3>${g[0]}</h3>
         <p>${g[1]}</p>
-        <button class="btn secondary" data-game="${g[3]}">Play game ↗</button>
+        <button class="btn secondary" data-game="${g[3]}">Speel ↗</button>
       </div>
     </div>
   `).join('');
@@ -1074,7 +1021,7 @@ function startGame(type){
   shell(
     'VYNE ARCADE / GAME',
     names[type],
-    'A playable mini-game inside this VYNE preview.',
+    '',
     `<div class="game-stage" id="stage">
       ${modeBar}
       <div id="gameMount"></div>
@@ -1502,10 +1449,10 @@ function wordGame(m){
   let tries=0;
 
   m.innerHTML=`
-    <p>Guess the secret word. Hint: it belongs in your digital world.</p>
+    <p>Raad het woord van 5 letters.</p>
 
     <div class="row">
-      <input class="input" id="guess" maxlength="5" placeholder="5-letter word">
+      <input class="input" id="guess" maxlength="5" placeholder="5 letters">
       <button class="btn" id="guessBtn" style="flex:0 0 auto">Check</button>
     </div>
 
