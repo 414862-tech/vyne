@@ -23,7 +23,7 @@ function notify(s){
 }
 
 function shell(eyebrow,title,desc,body){
-  content.innerHTML=`<div class="hero"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div></div>${body}`;
+  content.innerHTML=`<div class="hero"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div><div class="date-chip">✦ &nbsp; YOUR DIGITAL WORLD</div></div>${body}`;
 }
 
 function card(title,desc,span='span-4',extra=''){
@@ -497,7 +497,7 @@ function render(page='home'){
 
     shell(
       'VYNE',
-      'Overview',
+      'Your digital world.',
       '',
       `<div class="grid">
 
