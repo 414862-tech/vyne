@@ -499,7 +499,7 @@ function dashGame(m){
   const W = 480, H = 240, GROUND = H - 36;
 
   const PW = 26, PH = 30, PX = 58;
-  const GRAV = 2100, JUMP = -690, AIR = -610;
+  const GRAV = 2100, JUMP = 690, AIR = 610;
 
   let y = 0, vy = 0, jumps = 0, onGround = true;
   let holding = false, buffer = 0, coyote = 0;
@@ -608,7 +608,7 @@ function dashGame(m){
         puff(air ? 8 : 4);
       }
 
-      vy += GRAV * dt;
+      vy -= GRAV * dt;
       y += vy * dt;
 
       if (y <= 0){
