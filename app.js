@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
+const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
 let current='home', snakeTimer=null, snake=null;
 
 /* VYNE AUTH CONFIG
@@ -563,6 +563,10 @@ function render(page='home'){
       </div>`
     );
 
+  }else if(page==='profile'){
+
+    renderProfile();
+
   }else if(page==='calendar'){
     agendaPage();
 
@@ -797,6 +801,67 @@ function esc(s){
     '"':'&quot;',
     "'":'&#39;'
   }[c]));
+}
+
+function renderProfile(){
+  const p=(typeof currentProfile!=='undefined'&&currentProfile)?currentProfile:{};
+  const email=(typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||'';
+  const name=p.username||(typeof currentUser!=='undefined'&&currentUser&&currentUser.user_metadata&&currentUser.user_metadata.username)||(email?email.split('@')[0]:'')||'VYNE';
+  const role=p.role||'member';
+  const roleText=role==='founder'?'FOUNDER':role==='cofounder'?'CO-FOUNDER':'MEMBER';
+  const roleCol=role==='founder'?'#f2cf6b':role==='cofounder'?'#cfd8e3':'#8aa2b3';
+  const avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">':esc(String(name).charAt(0).toUpperCase());
+  const st=typeof achState==='function'?achState():{unlocked:{},games:0,played:[],study:0};
+  const achList=typeof ACH_LIST!=='undefined'?ACH_LIST:[];
+  const unlocked=Object.keys(st.unlocked||{}).length;
+  const scores=saved('scores',[]);
+  const tasks=saved('tasks',[]);
+  const notes=saved('notes',[]);
+  const doneTasks=tasks.filter(function(t){return t.done;}).length;
+  const xp=(st.games||0)*10+(st.study||0)*2+doneTasks*15+notes.length*10+unlocked*25;
+  const lvl=Math.floor(xp/100)+1;
+  const toNext=xp%100;
+  const joined=p.created_at?new Date(p.created_at).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'';
+  const badges=achList.map(function(a){
+    const on=!!(st.unlocked&&st.unlocked[a.id]);
+    return '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid '+(on?'rgba(118,227,192,.5)':'var(--line)')+';border-radius:14px;background:'+(on?'rgba(118,227,192,.08)':'rgba(255,255,255,.02)')+';opacity:'+(on?'1':'.55')+'">'+
+      '<div style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:'+(on?'rgba(118,227,192,.18)':'rgba(255,255,255,.05)')+';color:'+(on?'#76e3c0':'#8294a8')+'">'+a.icon+'</div>'+
+      '<div style="min-width:0"><strong style="display:block;font-size:13px">'+esc(a.name)+'</strong><small class="muted" style="font-size:11px">'+esc(a.desc)+'</small></div>'+
+      '<span style="margin-left:auto;font-size:10px;font-weight:800;letter-spacing:1px;color:'+(on?'#76e3c0':'#8294a8')+'">'+(on?'VRIJ':'LOCKED')+'</span></div>';
+  }).join('');
+  const best={};
+  scores.forEach(function(s){const g=String(s.game||'Onbekend');if(!(g in best)||Number(s.score)>Number(best[g]))best[g]=Number(s.score);});
+  const bestRows=Object.keys(best).sort(function(a,b){return best[b]-best[a];}).slice(0,5).map(function(g){return '<div class="feature-row"><strong>'+esc(g)+'</strong><span class="arrow">'+esc(best[g])+'</span></div>';}).join('');
+  const roleBadge='<span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:1.5px;color:'+roleCol+';border:1px solid '+roleCol+'66;background:'+roleCol+'14">'+roleText+'</span>';
+  const stat=function(label,val,sub){return '<div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)"><div class="eyebrow">'+label+'</div><div class="stat" style="font-size:28px;margin:4px 0">'+val+'</div><small class="muted">'+sub+'</small></div>';};
+  shell('VYNE / PROFIEL','Profiel','',
+    '<div class="grid">'+
+      '<div class="card span-8" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">'+
+        '<div class="avatar" style="width:84px;height:84px;font-size:32px;border-radius:24px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:0 0 auto">'+avatar+'</div>'+
+        '<div style="flex:1;min-width:180px">'+
+          '<div class="eyebrow">'+roleText+'</div>'+
+          '<h2 style="margin:6px 0 4px">@'+esc(name)+'</h2>'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+roleBadge+(email?'<span class="muted" style="font-size:12px">'+esc(email)+'</span>':'')+'</div>'+
+          (joined?'<p class="muted" style="font-size:12px;margin-top:8px">Lid sinds '+esc(joined)+'</p>':'')+
+        '</div>'+
+        '<div class="actions" style="margin:0"><button class="btn secondary" data-page="settings">Bewerken</button></div>'+
+      '</div>'+
+      '<div class="card span-4" style="display:flex;flex-direction:column;justify-content:center">'+
+        '<div class="eyebrow">LEVEL '+lvl+'</div>'+
+        '<div style="font-size:30px;font-weight:800;line-height:1.1">'+xp+' XP</div>'+
+        '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.07);margin:12px 0 6px;overflow:hidden"><div style="height:100%;width:'+toNext+'%;background:#76e3c0;border-radius:99px"></div></div>'+
+        '<small class="muted">'+(100-toNext)+' XP tot level '+(lvl+1)+'</small>'+
+      '</div>'+
+      '<div class="card span-12" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">'+
+        stat('BADGES',unlocked+'/'+achList.length,'vrijgespeeld')+
+        stat('GAMES',st.games||0,'gespeeld')+
+        stat('STUDY',st.study||0,'kaarten goed')+
+        stat('TAKEN',doneTasks,'afgevinkt')+
+      '</div>'+
+      '<div class="card span-12"><div class="section-title">Badges</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">'+(badges||'<div class="empty">Nog geen badges.</div>')+'</div></div>'+
+      '<div class="card span-6"><div class="eyebrow">BESTE SCORES</div><h2 style="margin-bottom:8px">Highscores</h2>'+(bestRows||'<div class="empty">Nog geen scores. Speel een potje.</div>')+'<div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div></div>'+
+      '<div class="card span-6"><div class="eyebrow">NOTITIES</div><h2>'+notes.length+' opgeslagen</h2><p class="muted" style="font-size:12px">Je notities, taken en games tellen mee voor je XP.</p><div class="actions"><button class="btn secondary" data-page="notes">Naar Notes</button></div></div>'+
+    '</div>');
 }
 
 /* NAVIGATION */
