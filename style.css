@@ -662,3 +662,20 @@ body{
 .ach-state{margin-left:auto;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#7f97ab;flex:0 0 auto}
 .ach.on .ach-state{color:#8af0d1}
 @media(max-width:620px){ .ach-grid{grid-template-columns:1fr} }
+
+
+/* ============================================================
+   VYNE CREW + rollen (goud founder, zilver cofounder)
+   ============================================================ */
+.role-badge{font-size:9px;letter-spacing:.08em;font-weight:700;padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.rb-gold{background:linear-gradient(135deg,#f7df9b,#c9a34a);color:#1b1406}
+.rb-silver{background:linear-gradient(135deg,#eaf1f8,#9fb0c2);color:#10161d}
+.nm-gold{color:#f0d183;font-weight:700}
+.nm-silver{color:#dfe8f2;font-weight:700}
+.crew-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.crew-row:last-child{border-bottom:0}
+.crew-row.small{font-size:12px;padding:6px 0}
+.crew-ava{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 auto}
+.crew-ava.gold{background:linear-gradient(135deg,#f7df9b,#c9a34a);color:#1b1406}
+.crew-ava.silver{background:linear-gradient(135deg,#eaf1f8,#9fb0c2);color:#10161d}
+.crew-pos{width:22px;text-align:center;font-weight:700;color:#7d97a6;flex:0 0 auto}
