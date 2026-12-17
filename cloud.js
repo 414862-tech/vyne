@@ -25,6 +25,51 @@ function roleColor(role){
   return '#7d97a6';
 }
 
+function avatarInitial(){
+  const n = (currentProfile && currentProfile.username) || (currentUser && currentUser.email) || 'V';
+  return String(n).trim().charAt(0).toUpperCase() || 'V';
+}
+
+function applyAvatar(url){
+  document.querySelectorAll('.avatar').forEach(function(el){
+    if(url){
+      el.innerHTML = '<img src="' + url + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">';
+      el.style.padding = '0';
+      el.style.overflow = 'hidden';
+    } else {
+      el.textContent = avatarInitial();
+    }
+  });
+}
+
+function uploadAvatar(file){
+  if(!file || !currentUser) return;
+  if(!/^image\//.test(file.type || '')){ notify('Kies een afbeelding'); return; }
+  const reader = new FileReader();
+  reader.onload = function(){
+    const img = new Image();
+    img.onload = async function(){
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const min = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const { error } = await supabaseClient.from('profiles').update({ avatar_url: dataUrl }).eq('id', currentUser.id);
+      if(error){ notify('Avatar opslaan mislukt: ' + error.message); return; }
+      currentProfile = { ...(currentProfile || {}), avatar_url: dataUrl };
+      applyAvatar(dataUrl);
+      notify('Avatar opgeslagen');
+      render('settings');
+    };
+    img.onerror = function(){ notify('Afbeelding niet te lezen'); };
+    img.src = reader.result;
+  };
+  reader.onerror = function(){ notify('Afbeelding lezen mislukt'); };
+  reader.readAsDataURL(file);
+}
+
 async function ensureProfile(){
   if(!supabaseClient || !currentUser) return null;
 
@@ -132,6 +177,7 @@ async function afterLogin(){
 
   const badge = document.getElementById('userMiniName');
   if(badge && currentProfile) badge.textContent = currentProfile.username;
+  applyAvatar(currentProfile && currentProfile.avatar_url ? currentProfile.avatar_url : null);
 
   if(current === 'home' || current === 'settings' || current === 'social'){
     render(current);
@@ -220,6 +266,14 @@ function renderSettings(){
         <p style="color:${roleColor(role)};font-weight:800;letter-spacing:2px">${roleLabel(role)}</p>
         <p class="muted">${esc(email)}</p>
 
+        <div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+          <div class="avatar" style="width:56px;height:56px;font-size:22px;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center"></div>
+          <div>
+            <button class="btn secondary" id="avatarPick">Avatar kiezen</button>
+            <input type="file" id="avatarInput" accept="image/*" style="display:none">
+          </div>
+        </div>
+
         <div class="row" style="margin-top:14px">
           <input class="input" id="usernameInput" value="${esc(profile.username || '')}" placeholder="username">
           <button class="btn" id="saveUsername" style="flex:0 0 auto">Save</button>
@@ -242,6 +296,8 @@ function renderSettings(){
 
     </div>`
   );
+
+  applyAvatar(profile.avatar_url || null);
 
   if(role === 'founder') loadCofounders().then(list => {
     const box = document.getElementById('cofounderList');
@@ -304,6 +360,8 @@ document.addEventListener('click', e => {
   const id = t.closest('button')?.id;
 
   if(id === 'saveUsername') changeUsername(document.getElementById('usernameInput')?.value);
+
+  if(id === 'avatarPick'){ document.getElementById('avatarInput')?.click(); }
 
   if(id === 'forceSync'){
     pendingKeys.add('notes'); pendingKeys.add('tasks'); pendingKeys.add('deck');
@@ -378,3 +436,8 @@ document.addEventListener('visibilitychange', function(){
   if (!document.hidden) vyneSyncNow();
 });
 window.addEventListener('online', vyneSyncNow);
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t && t.id === 'avatarInput' && t.files && t.files[0]) uploadAvatar(t.files[0]);
+});
