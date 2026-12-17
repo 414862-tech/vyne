@@ -20,36 +20,83 @@ function srsEsc(s){
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function srsNorm(s){
-  var t = String(s == null ? '' : s).toLowerCase().trim();
-  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch(e){}
-  t = t.replace(/[.,!?;:'"()\[\]\u00bf\u00a1\u00ab\u00bb]/g, ' ').replace(/\s+/g, ' ').trim();
+function srsSettings(){
+  const def = { caseInsensitive: true, ignoreAccents: true, ignoreArticles: true, ignorePunctuation: true, allowTypos: false };
+  let cur = {};
+  try { cur = (typeof saved === 'function' ? saved('study_settings', {}) : {}) || {}; } catch(e){ cur = {}; }
+  const out = {};
+  Object.keys(def).forEach(function(k){
+    out[k] = (typeof cur[k] === 'boolean') ? cur[k] : def[k];
+  });
+  return out;
+}
+
+function srsSaveSettings(patch){
+  const st = srsSettings();
+  Object.keys(patch || {}).forEach(function(k){ st[k] = !!patch[k]; });
+  if (typeof store === 'function') store('study_settings', st);
+  return st;
+}
+
+function srsIsFounder(){
+  try {
+    if (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.role === 'founder') return true;
+  } catch(e){}
+  return false;
+}
+
+function srsPrep(str, st){
+  let t = String(str == null ? '' : str).trim();
+  if (st.caseInsensitive) t = t.toLowerCase();
+  if (st.ignoreAccents){
+    try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch(e){}
+  }
+  if (st.ignorePunctuation) t = t.replace(/[.,!?;:'"()\[\]\u00bf\u00a1\u00ab\u00bb]/g, ' ');
+  t = t.replace(/\s+/g, ' ').trim();
+  if (st.ignoreArticles) t = t.replace(/^(de|het|een|le|la|les|un|une|der|die|das|el|los|las)\s+/, '');
   return t;
 }
 
-function srsStrip(t){
-  return t.replace(/^(de|het|een|le|la|les|un|une|der|die|das|el|los|las)\s+/, '');
-}
-
-function srsVariants(answer){
-  return String(answer == null ? '' : answer)
-    .split(/\s*[\/;]\s*|\s+of\s+/i)
-    .map(srsNorm)
-    .filter(function(x){ return x; });
+function srsLev(a, b){
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++){
+    cur[0] = i;
+    for (j = 1; j <= n; j++){
+      const cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (j = 0; j <= n; j++) prev[j] = cur[j];
+  }
+  return prev[n];
 }
 
 function srsMatch(input, answer){
-  var guess = srsNorm(input);
+  const st = srsSettings();
+  const guess = srsPrep(input, st);
   if (!guess) return false;
-  var alts = srsVariants(answer);
+
+  const alts = String(answer == null ? '' : answer)
+    .split(/\s*[\/;]\s*|\s+of\s+/i)
+    .map(function(a){ return srsPrep(a, st); })
+    .filter(function(a){ return a; });
   if (!alts.length) return false;
-  var g = guess.replace(/\s+/g, '');
-  var gs = srsStrip(guess).replace(/\s+/g, '');
-  return alts.some(function(a){
-    var x = a.replace(/\s+/g, '');
-    var xs = srsStrip(a).replace(/\s+/g, '');
-    return x === g || xs === gs || xs === g || x === gs;
-  });
+
+  const gFlat = guess.replace(/\s/g, '');
+  for (let k = 0; k < alts.length; k++){
+    const a = alts[k];
+    if (a === guess) return true;
+    const aFlat = a.replace(/\s/g, '');
+    if (aFlat === gFlat) return true;
+    if (st.allowTypos){
+      const max = aFlat.length >= 8 ? 2 : 1;
+      if (Math.abs(aFlat.length - gFlat.length) <= max && srsLev(aFlat, gFlat) <= max) return true;
+    }
+  }
+  return false;
 }
 
 function srsParse(text){
@@ -108,6 +155,28 @@ function studyPage(){
   studyRenderDecks();
 }
 
+function srsSettingsCard(){
+  const st = srsSettings();
+  const rows = [
+    ['caseInsensitive', 'Hoofdletters negeren'],
+    ['ignoreAccents', 'Accenten negeren (é = e)'],
+    ['ignoreArticles', 'Lidwoorden negeren (de, het, le, la)'],
+    ['ignorePunctuation', 'Leestekens negeren'],
+    ['allowTypos', 'Kleine typefouten goedkeuren']
+  ].map(function(r){
+    return '<label class="set-row"><span>' + r[1] + '</span>' +
+      '<input type="checkbox" data-srs-set="' + r[0] + '"' + (st[r[0]] ? ' checked' : '') + '>' +
+      '<i class="set-switch"></i></label>';
+  }).join('');
+
+  return '<div class="card settings-card">' +
+    '<div class="eyebrow">TYPEN</div>' +
+    '<h3 style="margin:6px 0 4px">Wat telt als goed?</h3>' +
+    '<p style="font-size:12px;margin-bottom:14px">Alleen bij typen. Zet uit wat je streng wil nakijken.</p>' +
+    '<div class="set-grid">' + rows + '</div>' +
+  '</div>';
+}
+
 function studyRenderDecks(){
   const mount = document.getElementById('studyMount');
   if (!mount) return;
@@ -137,6 +206,7 @@ function studyRenderDecks(){
   }).join('');
 
   mount.innerHTML =
+    srsSettingsCard() +
     '<div class="card" style="padding:18px">' +
       '<div class="eyebrow">IMPORT</div>' +
       '<h3 style="margin:6px 0 6px">Lijst toevoegen</h3>' +
@@ -264,7 +334,8 @@ function studyNext(){
           ? '<button class="btn secondary" id="srsFlip">Toon antwoord</button>' +
             '<button class="btn ghost" data-srs-grade="0">Fout</button>' +
             '<button class="btn" data-srs-grade="1">Goed</button>'
-          : '<button class="btn ghost" id="srsSkip">Weet ik niet</button>') +
+          : '<button class="btn ghost" id="srsSkip">Weet ik niet</button>' +
+            (srsIsFounder() ? '<button class="btn" id="srsForce" hidden>Reken goed</button>' : '')) +
         '<button class="btn ghost" id="srsStop">Stoppen</button>' +
       '</div>' +
       '<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">Goed betekent later terug. Fout komt over tien minuten weer langs.</p>' +
@@ -331,6 +402,8 @@ function srsCheck(){
     if (input && val.trim()) input.classList.add('bad');
     if (fb){ fb.className = 'type-fb bad'; fb.innerHTML = 'Nee, het is <b>' + srsEsc(card.a) + '</b>'; }
     if (btn) btn.textContent = 'Verder';
+    const force = document.getElementById('srsForce');
+    if (force) force.hidden = false;
   }
 }
 
@@ -390,6 +463,12 @@ document.addEventListener('click', function(e){
   }
 
   if (t.id === 'srsCheck'){ srsCheck(); return; }
+  if (t.id === 'srsForce'){
+    if (!srsSession || !srsIsFounder()) return;
+    srsSession.checked = false;
+    studyGrade(true);
+    return;
+  }
   if (t.id === 'srsSkip'){ srsSkip(); return; }
   if (t.id === 'srsStop'){
     const list = srsDecks();
@@ -447,6 +526,13 @@ function srsImportFile(file){
 
 document.addEventListener('change', function(e){
   if (e.target && e.target.id === 'srsFile') srsImportFile(e.target.files && e.target.files[0]);
+  const sw = e.target;
+  if (sw && sw.dataset && sw.dataset.srsSet){
+    const patch = {};
+    patch[sw.dataset.srsSet] = !!sw.checked;
+    srsSaveSettings(patch);
+    if (typeof notify === 'function') notify(sw.checked ? 'Telt nu als goed' : 'Telt nu als fout');
+  }
 });
 
 document.addEventListener('click', function(e){
