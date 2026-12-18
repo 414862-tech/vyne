@@ -679,3 +679,309 @@ body{
 .crew-ava.gold{background:linear-gradient(135deg,#f7df9b,#c9a34a);color:#1b1406}
 .crew-ava.silver{background:linear-gradient(135deg,#eaf1f8,#9fb0c2);color:#10161d}
 .crew-pos{width:22px;text-align:center;font-weight:700;color:#7d97a6;flex:0 0 auto}
+
+
+/* ============================================================
+   VYNE GLASS — MEGA CSS UPDATE (build v29)
+   glasplaten, diepte, shine en klik-animatie over de hele site
+   ============================================================ */
+:root{
+  --glass: rgba(14,30,50,.42);
+  --glass-strong: rgba(10,22,38,.58);
+  --glass-line: rgba(255,255,255,.13);
+  --glass-hi: rgba(255,255,255,.30);
+  --glass-shadow: 0 24px 60px rgba(0,0,0,.46), 0 2px 8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.24), inset 0 -1px 0 rgba(255,255,255,.05);
+  --glass-blur: blur(18px) saturate(150%);
+  --gold:#f2cf6b;
+}
+html{background:#040b14}
+body{
+  background:
+    radial-gradient(900px 600px at 8% -5%, rgba(118,227,192,.20), transparent 60%),
+    radial-gradient(820px 560px at 95% 6%, rgba(64,130,220,.22), transparent 62%),
+    radial-gradient(720px 520px at 55% 108%, rgba(242,207,107,.10), transparent 60%),
+    linear-gradient(160deg,#050d18 0%,#071426 45%,#040a13 100%) !important;
+  background-attachment: fixed !important;
+  color:var(--text);
+}
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(118,227,192,.12), transparent 42%),
+    radial-gradient(circle at 80% 18%, rgba(90,160,255,.12), transparent 44%);
+  filter:blur(40px);
+  animation:vyneDrift 18s ease-in-out infinite alternate;
+}
+@keyframes vyneDrift{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+.app{position:relative;z-index:1}
+
+/* ---------- glas: zijbalk + topbar ---------- */
+.sidebar{
+  background-color:rgba(6,14,26,.62) !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 45%,rgba(255,255,255,.04)) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%) !important;
+  backdrop-filter:blur(22px) saturate(150%) !important;
+  border-right:1px solid rgba(255,255,255,.10) !important;
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.05), 24px 0 60px rgba(0,0,0,.30) !important;
+}
+.topbar{
+  background-color:rgba(8,18,32,.50) !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%) !important;
+  backdrop-filter:blur(18px) saturate(150%) !important;
+  border-bottom:1px solid rgba(255,255,255,.09) !important;
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 40px rgba(0,0,0,.22) !important;
+  position:sticky !important; top:0 !important; z-index:20 !important;
+}
+.brand{color:#f4fcff;text-shadow:0 0 22px rgba(118,227,192,.25)}
+.brand-mark{
+  background:linear-gradient(150deg,#a6f7e0,#3fbf9d) !important;
+  box-shadow:0 8px 22px rgba(118,227,192,.32), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 5px rgba(0,0,0,.20) !important;
+  border:1px solid rgba(255,255,255,.4) !important;
+  border-radius:12px !important;
+}
+.nav-item{
+  border-radius:13px !important;color:#a7bccd !important;
+  transition:background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease !important;
+}
+.nav-item:hover{
+  background:rgba(255,255,255,.07) !important;color:#f4fcff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important;
+  transform:translateX(2px);
+}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(118,227,192,.20),rgba(118,227,192,.05) 60%,rgba(255,255,255,.05)) !important;
+  color:#f6fffb !important;
+  box-shadow:inset 0 0 0 1px rgba(118,227,192,.35), inset 0 1px 0 rgba(255,255,255,.18), 0 10px 26px rgba(0,0,0,.30), 0 0 24px rgba(118,227,192,.10) !important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.nav-item.active span{color:var(--mint) !important;text-shadow:0 0 12px rgba(118,227,192,.6)}
+.subnav button{color:#90a7ba}
+.subnav button.selected{background:rgba(118,227,192,.10) !important;color:var(--mint) !important;box-shadow:inset 0 0 0 1px rgba(118,227,192,.22)}
+.user-mini{
+  border-top:1px solid rgba(255,255,255,.09) !important;
+  border-radius:16px;padding:12px 10px !important;margin-top:10px;
+  background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+.avatar{
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.06)) !important;
+  border:1px solid rgba(255,255,255,.20) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(0,0,0,.28);
+  color:#f4fdff !important;
+}
+.icon-btn{
+  background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(255,255,255,.14) !important;border-radius:12px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px rgba(0,0,0,.25) !important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:transform .16s ease, background .16s ease, box-shadow .16s ease !important;
+}
+.icon-btn:hover{background:rgba(255,255,255,.12) !important;transform:translateY(-1px)}
+
+/* ---------- glas: kaarten, panelen, decks ---------- */
+.card,.deck,.settings-card,.game-card,.game-stage,.ach,.sheet,.modal,.set-grid,.crew-row,.sd-pad{
+  background-color:var(--glass) !important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.02) 42%,rgba(255,255,255,.045) 100%) !important;
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-line) !important;
+  box-shadow:var(--glass-shadow) !important;
+  border-radius:24px !important;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease, border-color .25s ease, background-color .25s ease !important;
+}
+.card:hover,.deck:hover,.settings-card:hover,.ach:hover{
+  border-color:rgba(118,227,192,.32) !important;
+  box-shadow:0 30px 70px rgba(0,0,0,.50), 0 0 0 1px rgba(118,227,192,.08), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05) !important;
+  transform:translateY(-3px);
+}
+.card:active,.deck:active,.settings-card:active,.game-card:active{transform:translateY(1px) scale(.995)}
+.card h2,.card h3,.deck h3{letter-spacing:-.5px}
+.game-card{overflow:hidden}
+.game-card:hover,.game-card:focus-within{
+  transform:translateY(-5px) !important;
+  border-color:rgba(118,227,192,.40) !important;
+  box-shadow:0 30px 70px rgba(0,0,0,.55), 0 0 36px rgba(118,227,192,.14), inset 0 1px 0 rgba(255,255,255,.30) !important;
+}
+.game-art{
+  background-image:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 45%,rgba(0,0,0,.14)) !important;
+  background-color:rgba(30,70,90,.45) !important;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.game-stage{
+  background-color:rgba(5,13,24,.55) !important;
+  box-shadow:inset 0 2px 12px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10), 0 24px 60px rgba(0,0,0,.45) !important;
+}
+.game-stage canvas{border-radius:14px !important;box-shadow:0 14px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08) !important}
+
+/* ---------- koppen, labels ---------- */
+.eyebrow{
+  background:linear-gradient(160deg,rgba(118,227,192,.20),rgba(118,227,192,.05)) !important;
+  border:1px solid rgba(118,227,192,.34) !important;
+  color:#9ff5de !important;
+  border-radius:999px !important;
+  padding:5px 11px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 4px 14px rgba(0,0,0,.18);
+  text-shadow:0 0 14px rgba(118,227,192,.35);
+}
+.section-title{color:#f2fbff;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.section-title::before{box-shadow:0 0 14px rgba(118,227,192,.65) !important;border-radius:3px !important}
+.muted{color:#93a9bd !important}
+
+/* ---------- knoppen: glas + shine ---------- */
+.btn,.btn.primary,.btn:not(.secondary):not(.ghost):not(.danger):not(.icon){
+  position:relative;overflow:hidden;
+  border-radius:14px !important;
+  background-color:#63d6b6 !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.06) 38%,rgba(0,0,0,.10) 100%),linear-gradient(160deg,#8af1d3,#3fbf9d) !important;
+  color:#042018 !important;
+  border:1px solid rgba(255,255,255,.45) !important;
+  box-shadow:0 12px 28px rgba(60,200,170,.25), 0 2px 6px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.72), inset 0 -2px 6px rgba(0,0,0,.18) !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.25);
+  transition:transform .16s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, filter .2s ease !important;
+}
+.btn:hover{transform:translateY(-2px) !important;filter:brightness(1.05);box-shadow:0 18px 36px rgba(60,200,170,.34), inset 0 1px 0 rgba(255,255,255,.78) !important}
+.btn:active{transform:translateY(1px) scale(.97) !important;box-shadow:0 4px 10px rgba(0,0,0,.35), inset 0 2px 6px rgba(0,0,0,.25) !important}
+.btn.secondary,.btn.ghost{
+  background-color:rgba(16,36,58,.5) !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.035) 50%,rgba(255,255,255,.06) 100%) !important;
+  color:#eaf6ff !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.24) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
+  text-shadow:none;
+}
+.btn.ghost{color:var(--mint) !important;border-color:rgba(118,227,192,.32) !important}
+.btn.danger{background-image:linear-gradient(160deg,rgba(255,255,255,.35),rgba(0,0,0,.12)),linear-gradient(160deg,#ff8a7a,#d8503f) !important;color:#2a0602 !important;border:1px solid rgba(255,255,255,.4) !important}
+.btn.small{padding:8px 12px;border-radius:11px !important}
+
+/* ---------- invoervelden: ingeslepen glas ---------- */
+.input,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],textarea,select{
+  background-color:rgba(4,12,22,.42) !important;
+  background-image:linear-gradient(180deg,rgba(0,0,0,.22),rgba(255,255,255,.02)) !important;
+  border:1px solid rgba(255,255,255,.13) !important;
+  border-radius:14px !important;
+  color:#eef8ff !important;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.05) !important;
+  transition:border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
+}
+.input:focus,input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,input[type=number]:focus,input[type=search]:focus,textarea:focus,select:focus{
+  border-color:rgba(118,227,192,.72) !important;
+  background-color:rgba(6,18,30,.6) !important;
+  box-shadow:0 0 0 3px rgba(118,227,192,.15), inset 0 2px 8px rgba(0,0,0,.35) !important;
+  outline:none !important;
+}
+.input::placeholder,textarea::placeholder{color:#6f889c !important}
+
+/* ---------- kleine elementen ---------- */
+.pill,.date-chip,.arcade-chip{
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.025)) !important;
+  border:1px solid rgba(255,255,255,.13) !important;
+  color:#b6c9d9 !important;border-radius:999px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.arcade-chip.act:hover{border-color:rgba(118,227,192,.55) !important;color:#eafff7 !important}
+.feature-row{border-bottom:1px solid rgba(255,255,255,.08) !important;border-radius:12px;transition:background .16s ease}
+.feature-row:hover{background:rgba(255,255,255,.035)}
+.feature-icon{
+  background:linear-gradient(150deg,rgba(118,227,192,.22),rgba(118,227,192,.05)) !important;
+  border:1px solid rgba(118,227,192,.28) !important;color:var(--mint) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20);
+}
+.task{border-bottom:1px solid rgba(255,255,255,.08) !important;border-radius:12px;transition:background .16s ease}
+.task:hover{background:rgba(255,255,255,.035) !important}
+.empty{
+  border:1px dashed rgba(255,255,255,.16) !important;
+  background:rgba(255,255,255,.025) !important;
+  color:#8fa6ba !important;border-radius:18px !important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.toast{
+  background:linear-gradient(160deg,rgba(20,46,46,.82),rgba(8,22,30,.86)) !important;
+  color:#eafff7 !important;border:1px solid rgba(118,227,192,.45) !important;
+  box-shadow:0 20px 60px rgba(0,0,0,.55), 0 0 30px rgba(118,227,192,.16), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  border-radius:16px !important;
+}
+.deck{
+  background-image:radial-gradient(120% 120% at 100% 0%,rgba(118,227,192,.18),transparent 55%),linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%,rgba(255,255,255,.04)) !important;
+}
+.ach.on{border-color:rgba(118,227,192,.5) !important;box-shadow:0 18px 44px rgba(0,0,0,.4), 0 0 28px rgba(118,227,192,.10), inset 0 1px 0 rgba(255,255,255,.26) !important}
+.ach-icon{
+  background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24);
+  border-radius:13px !important;
+}
+.bubble,.msg{
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(255,255,255,.10) !important;
+  box-shadow:0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14);
+  border-radius:18px !important;
+}
+.thread,.conv-people{border-color:rgba(255,255,255,.08) !important}
+.thread:hover{background:rgba(255,255,255,.04) !important}
+.sheet,.modal{
+  background-color:rgba(8,20,34,.72) !important;
+  box-shadow:0 40px 100px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+}
+.sudoku-grid,.chess-grid{
+  background:rgba(4,12,22,.35) !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:16px !important;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.35) !important;
+}
+.sd-pad{background:rgba(255,255,255,.04) !important;border:1px solid rgba(255,255,255,.08) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important;border-radius:12px !important}
+
+/* ---------- login / auth ---------- */
+#vyneAuth{background:rgba(4,10,18,.78) !important;-webkit-backdrop-filter:blur(24px) saturate(140%) !important;backdrop-filter:blur(24px) saturate(140%) !important}
+#vyneAuth .auth-card{
+  background-color:rgba(12,28,46,.55) !important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 45%,rgba(255,255,255,.05)) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%) !important;backdrop-filter:blur(22px) saturate(150%) !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:26px !important;
+  box-shadow:0 40px 100px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.26), inset 0 -1px 0 rgba(255,255,255,.05) !important;
+}
+#vyneAuth input{background:rgba(4,12,22,.5) !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:13px !important;box-shadow:inset 0 2px 8px rgba(0,0,0,.4) !important}
+#vyneAuth input:focus{border-color:rgba(118,227,192,.75) !important;box-shadow:0 0 0 3px rgba(118,227,192,.16) !important}
+#vyneAuth .auth-submit{
+  border-radius:14px !important;border:1px solid rgba(255,255,255,.45) !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.05) 40%,rgba(0,0,0,.1)),linear-gradient(160deg,#8af1d3,#3fbf9d) !important;
+  box-shadow:0 12px 28px rgba(60,200,170,.28), inset 0 1px 0 rgba(255,255,255,.7) !important;
+  transition:transform .16s ease,box-shadow .2s ease !important;
+}
+#vyneAuth .auth-switch{border-radius:13px !important;border:1px solid rgba(255,255,255,.16) !important;background:rgba(255,255,255,.04) !important;transition:transform .16s ease,background .16s ease !important}
+#vyneAuth .auth-submit:hover,#vyneAuth .auth-switch:hover{transform:translateY(-2px)}
+#vyneAuth .auth-submit:active,#vyneAuth .auth-switch:active{transform:translateY(1px) scale(.98)}
+#vyneLogout{border-radius:12px !important;border:1px solid rgba(255,255,255,.16) !important;background:rgba(12,28,46,.6) !important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+
+/* ---------- klik: omhoog en omlaag als echte shine ---------- */
+@keyframes vynePop{
+  0%{transform:translateY(0) scale(1);filter:brightness(1)}
+  30%{transform:translateY(-6px) scale(1.028);filter:brightness(1.14)}
+  58%{transform:translateY(2px) scale(.984);filter:brightness(.98)}
+  100%{transform:translateY(0) scale(1);filter:brightness(1)}
+}
+.vyne-pop{animation:vynePop .44s cubic-bezier(.22,.9,.3,1) !important}
+@keyframes vynePageIn{from{opacity:0;transform:translateY(10px) scale(.992)}to{opacity:1;transform:none}}
+.content.vyne-page-in > *{animation:vynePageIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vyneFlash{0%{box-shadow:0 0 0 0 rgba(118,227,192,.45)}100%{box-shadow:0 0 0 16px rgba(118,227,192,0)}}
+.vine-flash{animation:vyneFlash .5s ease-out}
+
+/* focus-modus blijft kaal en rustig */
+body.vyne-focus::before{opacity:.35}
+body.vyne-focus .card{background:transparent !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-color:transparent !important}
+
+/* scrollbar glass */
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08)) !important;border-radius:99px !important;border:2px solid transparent !important;background-clip:content-box !important}
+*::-webkit-scrollbar-track{background:transparent !important}
+
+@media(max-width:620px){
+  .card,.deck,.settings-card,.game-card,.game-stage{border-radius:20px !important}
+  .topbar{-webkit-backdrop-filter:blur(16px) saturate(150%) !important;backdrop-filter:blur(16px) saturate(150%) !important}
+}
+@media(prefers-reduced-motion:reduce){
+  body::before{animation:none !important}
+  .vyne-pop,.content.vyne-page-in > *{animation:none !important}
+  .card:hover,.deck:hover,.game-card:hover,.game-card:focus-within,.btn:hover{transform:none !important}
+}
