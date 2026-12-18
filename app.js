@@ -524,75 +524,73 @@ function render(page='home'){
 
   if(page==='home'){
 
-    const scoresAll=saved('scores',[]).slice().sort((a,b)=>b.score-a.score);
-    const topScores=scoresAll.slice(0,3);
     const openTasks=saved('tasks',[]).filter(t=>!t.done).slice(0,4);
-    const lastNotes=saved('notes',[]).slice().reverse().slice(0,3);
     const displayName=currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE';
-
-    let day=null, lessons=[], nowLesson=null;
+    let studyDecks=[],studyTotal=0,studyLearned=0,studyWeak=0;
     try{
-      if(typeof agendaToday==='function'){
-        day=agendaToday();
-        if(day&&typeof agendaGet==='function') lessons=agendaGet()[day]||[];
-        if(day&&typeof agendaNow==='function') nowLesson=agendaNow(day);
+      if(typeof srsDecks==='function'){
+        studyDecks=srsDecks();
+        studyDecks.forEach(d=>{
+          const st=typeof srsStats==='function'?srsStats(d):{total:0,learned:0,weak:0};
+          studyTotal+=st.total||0;
+          studyLearned+=st.learned||0;
+          studyWeak+=st.weak||0;
+        });
       }
     }catch(e){}
-    const dayLabel=day&&typeof AGENDA_LABEL!=='undefined'?AGENDA_LABEL[day]:'Vandaag';
+    const studyPct=studyTotal?Math.round(studyLearned/studyTotal*100):0;
+    const nowHour=new Date().getHours();
+    const greet=nowHour<12?'Goedemorgen':nowHour<18?'Goedemiddag':'Goedenavond';
+    const arcadeCount=saved('scores',[]).length;
 
     shell(
       'VYNE',
-      'Your digital world.',
+      'Overview',
       '',
-      `<div class="grid">
+      `<div class="home-capsule">
 
-        <div class="card span-4">
-          <div class="eyebrow">PROFILE</div>
-          <h2 style="margin-top:12px">${esc(displayName)}</h2>
-          <div class="actions" style="margin-top:10px">
-            <button class="btn secondary" data-page="profile">Bekijk profiel</button>
+        <button class="home-greet" data-page="profile">
+          <span class="greet-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-7 9-16Z'/><path d='M4 21c2-5 5-8 10-10'/></svg></span>
+          <span class="greet-txt"><strong>${greet}, ${esc(displayName)}</strong><span>${studyTotal ? studyPct+'% van je kaarten geleerd' : 'Start je eerste study-lijst'}</span></span>
+          <span class="greet-go">→</span>
+        </button>
+
+        <div class="home-two">
+
+          <section class="card home-study">
+            <div class="home-card-head"><h2>Study</h2><span class="home-tag">${studyPct}%</span></div>
+            <div class="study-ring-wrap">
+              <div class="study-ring" style="--p:${studyPct}">
+                <div class="study-ring-in"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='m2 10 10-5 10 5-10 5-10-5Z'/><path d='M6 12.2V17c2.8 2.1 9.2 2.1 12 0v-4.8'/><path d='M22 10v5'/></svg></div>
+              </div>
+            </div>
+            <div class="study-ring-line"><i style="width:${studyPct}%"></i></div>
+            <p class="home-note">${studyTotal ? studyLearned+' van '+studyTotal+' kaarten geleerd' : 'Nog geen lijsten — maak er een aan.'}</p>
+            <button class="btn home-wide-btn" data-page="study"><span>Naar Study</span><span>→</span></button>
+          </section>
+
+          <section class="card home-tasks">
+            <div class="home-card-head"><h2>Tasks</h2><span class="home-tag">${openTasks.length}</span></div>
+            <div class="home-task-list">
+              ${openTasks.length ? openTasks.map(t=>`<button class="home-task" data-page="tasks"><span class="home-check"></span><span class="home-task-text">${esc(t.text)}</span><span class="home-chev">›</span></button>`).join('') : `<div class="home-empty"><span class="home-check done">✓</span><span>Geen open taken</span></div>`}
+            </div>
+            <button class="home-link" data-page="tasks"><span>Alle taken</span><span>→</span></button>
+          </section>
+
+        </div>
+
+        <section class="card home-arcade">
+          <div class="home-card-head"><h2>Arcade</h2><button class="home-link" data-page="arcade"><span>${arcadeCount ? arcadeCount+' potjes' : 'Open Arcade'}</span><span>→</span></button></div>
+          <div class="arc-row">
+            <button class="arc-btn" data-page="arcade" aria-label="Games"><span class="arc-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 8h10a5 5 0 0 1 4.6 6.9l-1.2 3a2.5 2.5 0 0 1-4.4.6L14.5 16h-5L8 18.5a2.5 2.5 0 0 1-4.4-.6l-1.2-3A5 5 0 0 1 7 8Z'/><path d='M8 11v4M6 13h4'/><circle cx='16' cy='12' r='.7' fill='currentColor'/><circle cx='18' cy='14' r='.7' fill='currentColor'/></svg></span><span>Games</span></button>
+            <button class="arc-btn" data-page="arcade" aria-label="Puzzels"><span class="arc-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9 4a2 2 0 1 1 4 0v2h3a2 2 0 0 1 2 2v3h-2a2 2 0 1 0 0 4h2v3a2 2 0 0 1-2 2h-3v-2a2 2 0 1 0-4 0v2H6a2 2 0 0 1-2-2v-3h2a2 2 0 1 0 0-4H4V8a2 2 0 0 1 2-2h3V4Z'/></svg></span><span>Puzzels</span></button>
+            <button class="arc-btn" data-page="arcade" aria-label="Records"><span class="arc-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='8'/><circle cx='12' cy='12' r='4'/><circle cx='12' cy='12' r='1' fill='currentColor'/></svg></span><span>Records</span></button>
           </div>
-        </div>
-
-        <div class="card span-4">
-          <div class="eyebrow">TAKEN</div>
-          <h2>${openTasks.length} open</h2>
-          ${openTasks.length?openTasks.map(t=>`<div class="feature-row"><strong>${esc(t.text)}</strong>${taskDueChip(t)}</div>`).join(''):'<div class="empty">Geen open taken.</div>'}
-          <div class="actions"><button class="btn secondary" data-page="tasks">Alle taken</button></div>
-        </div>
-
-        <div class="card span-4">
-          <div class="eyebrow">NOTITIES</div>
-          <h2>${saved('notes',[]).length} opgeslagen</h2>
-          ${lastNotes.length?lastNotes.map(n=>`<div class="feature-row"><div><strong>${esc(n.title)}</strong><small>${esc((n.body||'').slice(0,50))}</small></div></div>`).join(''):'<div class="empty">Nog geen notities.</div>'}
-          <div class="actions"><button class="btn secondary" data-page="notes">Alle notities</button></div>
-        </div>
-
-        <div class="card span-6 schedule-card">
-          <div class="eyebrow">ROOSTER</div>
-          <h3 style="margin:4px 0 8px;font-size:15px">${dayLabel}</h3>
-          ${lessons.length?lessons.map(l=>`
-            <div class="lesson-line" style="display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px">
-              <span class="lesson-time" style="flex:0 0 74px;color:#8294a8">${esc(l.start||'')}${l.end?'–'+esc(l.end):''}</span>
-              <span class="lesson-name" style="flex:1;min-width:0">${esc(l.subject)}</span>
-              <span class="lesson-room" style="flex:0 0 auto;color:#8294a8">${esc(l.room||'')}</span>
-            </div>`).join(''):'<div class="empty">Geen lessen vandaag.</div>'}
-          <div class="actions" style="margin-top:10px">
-            <button class="btn secondary" data-page="calendar">Agenda</button>
-          </div>
-        </div>
-
-        <div class="card span-6">
-          <div class="eyebrow">ARCADE</div>
-          <h2>${scoresAll.length} potjes</h2>
-          ${topScores.length?topScores.map(x=>`<div class="feature-row"><strong>${esc(x.game)}</strong><span class="arrow">${esc(x.score)}</span></div>`).join(''):'<div class="empty">Nog geen scores.</div>'}
-          <div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div>
-        </div>
+        </section>
 
         ${typeof vqHomeCard==='function'?vqHomeCard():''}
       </div>`
     );
-
   }else if(page==='wrapped'){
 
     if(typeof vqWrappedPage==='function') vqWrappedPage();
