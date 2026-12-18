@@ -496,7 +496,7 @@ document.addEventListener('submit',async e=>{
 
 function render(page='home'){
   current=page;
-  try{ document.body.classList.remove('vyne-focus'); var fbtn=document.getElementById('startTimer'); if(fbtn) fbtn.textContent='Start'; }catch(e){}
+  try{ document.body.classList.remove('vyne-focus'); var fbtn=document.getElementById('startTimer'); if(fbtn) fbtn.textContent='Start focus'; }catch(e){}
 
   try{
     localStorage.setItem('vyne_page', page);
@@ -549,11 +549,14 @@ function render(page='home'){
       '',
       `<div class="home-capsule">
 
+        <div class="home-top-row">
         <button class="home-greet" data-page="profile">
           <span class="greet-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-7 9-16Z'/><path d='M4 21c2-5 5-8 10-10'/></svg></span>
           <span class="greet-txt"><strong>${greet}, ${esc(displayName)}</strong><span>${studyTotal ? studyPct+'% van je kaarten geleerd' : 'Start je eerste study-lijst'}</span></span>
           <span class="greet-go">→</span>
         </button>
+        <button class="home-focus-pill" id="startFocusCapsule" aria-label="Start Focus capsule"><span class="focus-pill-ic"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='13' r='8'/><path d='M12 9v4l2.6 1.6'/><path d='M9 2h6'/></svg></span><span class="focus-pill-txt"><strong>Focus</strong><small>25:00</small></span></button>
+        </div>
 
         <div class="home-two">
 
@@ -732,16 +735,28 @@ function render(page='home'){
     shell(
       'VYNE / PRODUCTIVITY',
       'Focus mode',
-      'A simple focus timer. Keep your phone nearby, but not in charge.',
-      `<div class="card span-12" style="text-align:center">
-        <div class="eyebrow">FOCUS SESSION</div>
-        <div class="stat" id="timer" style="font-size:64px">25:00</div>
-        <div class="actions" style="justify-content:center">
-          <button class="btn" id="startTimer">Start</button>
+      '',
+      `<div class="focus-capsule">
+        <div class="focus-ring" id="focusRing" style="--p:100">
+          <div class="focus-ring-in">
+            <div class="focus-kicker">FOCUS</div>
+            <div class="focus-time" id="timer">25:00</div>
+            <div class="focus-sub" id="focusSub">25 min stilte</div>
+          </div>
+        </div>
+        <div class="focus-durations" id="focusDurations">
+          <button type="button" class="focus-duration active" data-focus-min="25">25 min</button>
+          <button type="button" class="focus-duration" data-focus-min="15">15 min</button>
+          <button type="button" class="focus-duration" data-focus-min="5">5 min</button>
+        </div>
+        <div class="focus-actions">
+          <button class="btn focus-start" id="startTimer">Start focus</button>
           <button class="btn secondary" id="resetTimer">Reset</button>
         </div>
+        <p class="focus-note">Eén tik, alleen jij en de klok.</p>
       </div>`
     );
+    try{focusRender();}catch(e){}
 
   }else if(page==='ai'){
 
@@ -1085,58 +1100,75 @@ document.addEventListener('input',e=>{
 
 /* FOCUS TIMER */
 
-let focusInt=null,remain=1500, focusStyleDone=false;
-function focusStyle(){
-  if(focusStyleDone) return; focusStyleDone=true;
-  var st=document.createElement('style');
-  st.textContent='body.vyne-focus .sidebar,body.vyne-focus .topbar,body.vyne-focus footer,body.vyne-focus .mobile-nav{display:none!important}body.vyne-focus .main{margin-left:0!important;width:100%!important}body.vyne-focus .content{display:flex!important;align-items:center;justify-content:center;min-height:100vh;padding:24px!important}body.vyne-focus .content>*{width:100%;max-width:520px}body.vyne-focus .card{background:transparent!important;border-color:transparent!important;box-shadow:none!important}body.vyne-focus #timer{font-size:clamp(88px,24vw,150px)!important;letter-spacing:-5px;line-height:1;margin:22px 0 30px;font-variant-numeric:tabular-nums}body.vyne-focus .eyebrow{letter-spacing:3px;opacity:.55}body.vyne-focus .content .actions .btn.secondary{opacity:.55}';
-  document.head.appendChild(st);
+let focusInt=null,remain=1500, focusTotal=1500, focusStyleDone=false;
+function focusStyle(){}
+function focusFmt(sec){ return String(Math.floor(Math.max(0,sec)/60)).padStart(2,'0')+':'+String(Math.max(0,sec)%60).padStart(2,'0'); }
+function focusRender(){
+  var el=document.getElementById('timer');
+  if(el) el.textContent=focusFmt(remain);
+  var ring=document.getElementById('focusRing');
+  if(ring) ring.style.setProperty('--p',String(focusTotal?Math.max(0,Math.min(100,remain/focusTotal*100)):100));
+  var sub=document.getElementById('focusSub');
+  if(sub) sub.textContent=focusInt?'Blijf erbij.':(Math.round(focusTotal/60)+' min stilte');
+  document.querySelectorAll('[data-focus-min]').forEach(function(b){ b.classList.toggle('active', Number(b.dataset.focusMin)*60===focusTotal); });
+  var sb=document.getElementById('startTimer');
+  if(sb) sb.textContent=focusInt?'Stop':'Start focus';
 }
-
-document.addEventListener('click',e=>{
-  if(e.target.id==='startTimer'){
-    if(focusInt){ clearInterval(focusInt); focusInt=null; document.body.classList.remove('vyne-focus'); e.target.textContent='Start'; return; }
-    focusStyle(); document.body.classList.add('vyne-focus'); e.target.textContent='Stop';
-
-    focusInt=setInterval(()=>{
-      remain--;
-
-      let el=document.getElementById('timer');
-
-      if(!el){
-        clearInterval(focusInt);
-        focusInt=null;
-        return;
-      }
-
-      el.textContent=
-        String(Math.floor(remain/60)).padStart(2,'0')+
-        ':'+
-        String(remain%60).padStart(2,'0');
-
-      if(remain<=0){
-        clearInterval(focusInt);
-        focusInt=null;
-        document.body.classList.remove('vyne-focus');
-        var fb=document.getElementById('startTimer'); if(fb) fb.textContent='Start';
-        notify('Focus session complete');
-      }
-    },1000);
-  }
-
-  if(e.target.id==='resetTimer'){
-    clearInterval(focusInt);
-    focusInt=null;
+function focusSetDuration(min){
+  min=Number(min)||25;
+  if(focusInt) return;
+  focusTotal=min*60;
+  remain=focusTotal;
+  focusRender();
+}
+function focusStop(){
+  if(focusInt){ clearInterval(focusInt); focusInt=null; }
+  document.body.classList.remove('vyne-focus');
+  focusRender();
+}
+function focusStart(){
+  if(focusInt){ focusStop(); return; }
+  focusStyle();
+  if(remain<=0) remain=focusTotal;
+  document.body.classList.add('vyne-focus');
+  focusRender();
+  focusInt=setInterval(function(){
+    remain--;
+    focusRender();
+    if(remain<=0){
+      clearInterval(focusInt);
+      focusInt=null;
+      document.body.classList.remove('vyne-focus');
+      focusRender();
+      notify('Focus sessie klaar');
+    }
+  },1000);
+}
+function launchFocusCapsule(min){
+  min=Number(min)||25;
+  if(typeof current!=='undefined' && current!=='focus') render('focus');
+  if(focusInt){ clearInterval(focusInt); focusInt=null; }
+  document.body.classList.remove('vyne-focus');
+  focusSetDuration(min);
+  focusStart();
+}
+document.addEventListener('click',function(e){
+  var target=e.target;
+  if(target.closest && target.closest('#startFocusCapsule')){ launchFocusCapsule(25); return; }
+  if(target.id==='startTimer'){ focusStart(); return; }
+  if(target.id==='resetTimer'){
+    if(focusInt){ clearInterval(focusInt); focusInt=null; }
     document.body.classList.remove('vyne-focus');
-    var fbn=document.getElementById('startTimer'); if(fbn) fbn.textContent='Start';
-    remain=1500;
-
-    let el=document.getElementById('timer');
-
-    if(el)el.textContent='25:00';
+    focusTotal=1500; remain=1500; focusRender();
+    return;
+  }
+  var dur=target.closest && target.closest('[data-focus-min]');
+  if(dur){
+    if(focusInt){ clearInterval(focusInt); focusInt=null; document.body.classList.remove('vyne-focus'); }
+    focusSetDuration(Number(dur.dataset.focusMin));
+    return;
   }
 });
-
 /* ARCADE */
 
 function record(name,score){
