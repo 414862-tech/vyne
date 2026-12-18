@@ -996,3 +996,12 @@ body.vyne-focus .card{background:transparent !important;box-shadow:none !importa
 .deck-share-btns{display:flex;gap:8px;flex-wrap:wrap}
 .deck-share-btns .btn{flex:1 1 auto;min-width:0;padding:9px 10px;font-size:11px;text-align:center}
 @media(max-width:520px){.deck-share b{font-size:19px;letter-spacing:3px}}
+
+/* Notes + Tasks: verwijderknop */
+.row-del{margin-left:auto;flex:0 0 auto;border:1px solid rgba(255,120,110,.32);background:rgba(255,90,80,.08);color:#ffb4ae;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:600;line-height:1;letter-spacing:.2px;transition:background .16s,border-color .16s,color .16s}
+.row-del:hover{background:rgba(255,90,80,.16);border-color:rgba(255,120,110,.55);color:#ffd6d2}
+.task-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.task-main span{min-width:0;overflow-wrap:anywhere}
+.note-main{flex:1;min-width:0}
+.note-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media(max-width:520px){.row-del{padding:6px 9px;font-size:10px}}
