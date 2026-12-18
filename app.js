@@ -627,7 +627,8 @@ function render(page='home'){
 
   }else if(page==='leaderboard'){
 
-    let scores=saved('scores',[]).slice().sort((a,b)=>b.score-a.score);
+    let allScores=saved('scores',[]).slice().sort((a,b)=>b.score-a.score);
+    let scores=allScores.slice(0,10);
     const lbName=currentProfile?.username||currentUser?.user_metadata?.username||currentUser?.email?.split('@')[0]||'VYNE';
 
     shell(
@@ -635,7 +636,8 @@ function render(page='home'){
       'Leaderboards',
       '',
       `<div class="card">
-        <h2>Leaderboard</h2>
+        <h2>Top 10 all time</h2>
+        <p class="muted" style="margin-bottom:12px">De 10 hoogste scores ooit.</p>
         ${scores.length
           ?scores.map((s,i)=>`
             <div class="feature-row">
