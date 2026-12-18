@@ -469,6 +469,7 @@ document.addEventListener('submit',async e=>{
 
 function render(page='home'){
   current=page;
+  try{ document.body.classList.remove('vyne-focus'); var fbtn=document.getElementById('startTimer'); if(fbtn) fbtn.textContent='Start'; }catch(e){}
 
   try{
     localStorage.setItem('vyne_page', page);
@@ -1024,11 +1025,18 @@ document.addEventListener('input',e=>{
 
 /* FOCUS TIMER */
 
-let focusInt=null,remain=1500;
+let focusInt=null,remain=1500, focusStyleDone=false;
+function focusStyle(){
+  if(focusStyleDone) return; focusStyleDone=true;
+  var st=document.createElement('style');
+  st.textContent='body.vyne-focus .sidebar,body.vyne-focus .topbar,body.vyne-focus footer,body.vyne-focus .mobile-nav{display:none!important}body.vyne-focus .main{margin-left:0!important;width:100%!important}body.vyne-focus .content{display:flex!important;align-items:center;justify-content:center;min-height:100vh;padding:24px!important}body.vyne-focus .content>*{width:100%;max-width:520px}body.vyne-focus .card{background:transparent!important;border-color:transparent!important;box-shadow:none!important}body.vyne-focus #timer{font-size:clamp(88px,24vw,150px)!important;letter-spacing:-5px;line-height:1;margin:22px 0 30px;font-variant-numeric:tabular-nums}body.vyne-focus .eyebrow{letter-spacing:3px;opacity:.55}body.vyne-focus .content .actions .btn.secondary{opacity:.55}';
+  document.head.appendChild(st);
+}
 
 document.addEventListener('click',e=>{
   if(e.target.id==='startTimer'){
-    if(focusInt)return;
+    if(focusInt){ clearInterval(focusInt); focusInt=null; document.body.classList.remove('vyne-focus'); e.target.textContent='Start'; return; }
+    focusStyle(); document.body.classList.add('vyne-focus'); e.target.textContent='Stop';
 
     focusInt=setInterval(()=>{
       remain--;
@@ -1049,6 +1057,8 @@ document.addEventListener('click',e=>{
       if(remain<=0){
         clearInterval(focusInt);
         focusInt=null;
+        document.body.classList.remove('vyne-focus');
+        var fb=document.getElementById('startTimer'); if(fb) fb.textContent='Start';
         notify('Focus session complete');
       }
     },1000);
@@ -1057,6 +1067,8 @@ document.addEventListener('click',e=>{
   if(e.target.id==='resetTimer'){
     clearInterval(focusInt);
     focusInt=null;
+    document.body.classList.remove('vyne-focus');
+    var fbn=document.getElementById('startTimer'); if(fbn) fbn.textContent='Start';
     remain=1500;
 
     let el=document.getElementById('timer');
