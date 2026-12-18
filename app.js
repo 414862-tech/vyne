@@ -671,12 +671,13 @@ function render(page='home'){
         <div class="card span-4">
           <h2>Mijn notities</h2>
           ${notes.length
-            ?notes.map(n=>`
-              <div class="feature-row">
-                <div>
+            ?notes.map((n,i)=>`
+              <div class="feature-row note-row">
+                <div class="note-main">
                   <strong>${esc(n.title)}</strong>
-                  <small>${esc(n.body.slice(0,55))}</small>
+                  <small>${esc((n.body||'').slice(0,55))}</small>
                 </div>
+                <button type="button" class="row-del" data-note-del="${i}" aria-label="Notitie verwijderen" title="Notitie verwijderen">Verwijder</button>
               </div>
             `).join('')
             :'<div class="empty">Nog geen notities.</div>'
@@ -703,10 +704,11 @@ function render(page='home'){
 
         <div id="taskList">
           ${tasks.map((t,i)=>`
-            <label class="task ${t.done?'done':''}">
-              <input type="checkbox" data-task="${i}" ${t.done?'checked':''}>
-              <span>${esc(t.text)}</span>${taskDueChip(t)}
-            </label>
+            <div class="task ${t.done?'done':''}">
+              <input type="checkbox" id="taskCheck${i}" data-task="${i}" ${t.done?'checked':''}>
+              <label class="task-main" for="taskCheck${i}"><span>${esc(t.text)}</span>${taskDueChip(t)}</label>
+              <button type="button" class="row-del" data-task-del="${i}" aria-label="Taak verwijderen" title="Taak verwijderen">Verwijder</button>
+            </div>
           `).join('')||'<div class="empty">Nog geen taken.</div>'}
         </div>
       </div>`
@@ -988,6 +990,34 @@ document.addEventListener('click',e=>{
       a[i].done=action.checked;
       store('tasks',a);
       render('tasks');
+    }
+
+    return;
+  }
+
+  if(action.matches('[data-task-del]')){
+    const a=saved('tasks',[]);
+    const i=Number(action.dataset.taskDel);
+
+    if(a[i]){
+      a.splice(i,1);
+      store('tasks',a);
+      notify('Taak verwijderd');
+      render('tasks');
+    }
+
+    return;
+  }
+
+  if(action.matches('[data-note-del]')){
+    const a=saved('notes',[]);
+    const i=Number(action.dataset.noteDel);
+
+    if(a[i]){
+      a.splice(i,1);
+      store('notes',a);
+      notify('Notitie verwijderd');
+      render('notes');
     }
 
     return;
