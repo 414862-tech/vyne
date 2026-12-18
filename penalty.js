@@ -24,23 +24,30 @@
     return 'slecht';
   }
 
-  function keeperLane(rnd){
+  function keeperLane(rnd, targetCol){
     const v = typeof rnd === 'function' ? rnd() : Math.random();
-    if (v < 0.34) return -1;
-    if (v < 0.66) return 0;
+    if (targetCol === 1) {
+      // centraal schot: keeper blijft vaker staan of springt op, maar duikt ook vaak genoeg
+      if (v < 0.46) return 0;
+      if (v < 0.73) return -1;
+      return 1;
+    }
+    // schot in de hoek: keeper duikt bijna altijd naar een kant
+    if (v < 0.46) return -1;
+    if (v < 0.54) return 0;
     return 1;
   }
 
   /* Bepaalt uitslag, keeperduik en basispunten los van de timing-streak. */
   function resolvePenalty(target, pos, rnd){
     const grade = timingGrade(pos);
-    const lane = keeperLane(rnd);
     let effCol = target.col;
+    if (grade !== 'slecht' && grade === 'matig' && target.col !== 1) effCol = 1; // bal krult naar binnen
+    const lane = keeperLane(rnd, effCol);
     let result;
     if (grade === 'slecht') {
       result = 'wide';
     } else {
-      if (grade === 'matig' && target.col !== 1) effCol = 1; // bal krult naar binnen
       const same = lane === effCol - 1;
       if (grade === 'perfect' && target.row === 0 && effCol !== 1) result = 'goal'; // onhoudbare tophoek
       else if (same) result = 'save';
@@ -202,19 +209,25 @@
     c.restore();
   }
 
-  function drawKeeper(c, dir, p, now){
+  function drawKeeper(c, dir, p, now, ready, bias){
     const e = clamp(p, 0, 1);
     const idle = Math.sin(now / 560) * 2.2;
+    // keeper staat niet stil: schuift heen en weer en veert op zijn benen
+    const sway = ready ? Math.sin(now / 620) * 56 + Math.sin(now / 250) * 7 + (bias || 0) : 0;
+    const bounce = ready ? Math.abs(Math.sin(now / 220)) * 11 : 0;
+    const tilt = ready ? Math.sin(now / 620) * 0.085 : 0;
 
     // schaduw op het veld
     c.save();
     c.fillStyle = 'rgba(0,0,0,.32)';
-    c.beginPath(); c.ellipse(360 + dir * 120 * e, 448, 45 + 34 * e, 8, 0, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(360 + sway + dir * 120 * e, 448, 45 + 34 * e + (ready ? Math.abs(sway) * 0.08 : 0), 8, 0, 0, TAU); c.fill();
     c.restore();
 
     c.save();
-    c.translate(360 + dir * 152 * e, 441 - (dir === 0 ? 10 : 14) * Math.sin(Math.PI * e) + idle);
+    const spring = dir === 0 ? Math.sin(Math.PI * e) * 40 : Math.sin(Math.PI * e) * 14;
+    c.translate(360 + sway + dir * 152 * e, 441 - bounce - spring + idle);
     if (dir !== 0) c.rotate(dir * 1.04 * e);
+    else if (ready) c.rotate(tilt);
 
     // benen
     c.fillStyle = '#0a1a2a';
@@ -236,8 +249,8 @@
     c.fillText('1', 0, -102);
 
     // armen
-    const handX = 46 + 8 * e;
-    const handY = -112 - 74 * e;
+    const handX = 46 + 8 * e + (ready ? Math.sin(now / 310) * 6 : 0);
+    const handY = -112 - 74 * e - (ready ? Math.abs(Math.sin(now / 220)) * 15 : 0);
     c.strokeStyle = '#f2cf6b'; c.lineWidth = 15; c.lineCap = 'round';
     c.beginPath(); c.moveTo(-22, -137); c.lineTo(-handX, handY); c.stroke();
     c.beginPath(); c.moveTo(22, -137); c.lineTo(handX, handY); c.stroke();
@@ -664,7 +677,9 @@
         dir = state.shot.keeperLane || 0;
         kp = easeOut(clamp(state.shotClock / 0.42, 0, 1));
       }
-      drawKeeper(ctx, dir, kp, now);
+      const ready = !state.shot && (state.phase === 'aim' || state.phase === 'power');
+      const bias = state.phase === 'power' && state.selected ? (state.selected.col - 1) * 24 : 0;
+      drawKeeper(ctx, dir, kp, now, ready, bias);
 
       if (state.shot) drawShotBall(ctx, state.shot, now);
       else drawBall(ctx, BALL_START.x, BALL_START.y, 24, 0);
