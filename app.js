@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings'};
+const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped'};
 let current='home', snakeTimer=null, snake=null;
 
 /* VYNE AUTH CONFIG
@@ -561,8 +561,13 @@ function render(page='home'){
           <div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div>
         </div>
 
+        ${typeof vqHomeCard==='function'?vqHomeCard():''}
       </div>`
     );
+
+  }else if(page==='wrapped'){
+
+    if(typeof vqWrappedPage==='function') vqWrappedPage();
 
   }else if(page==='profile'){
 
@@ -819,7 +824,7 @@ function renderProfile(){
   const tasks=saved('tasks',[]);
   const notes=saved('notes',[]);
   const doneTasks=tasks.filter(function(t){return t.done;}).length;
-  const xp=(st.games||0)*10+(st.study||0)*2+doneTasks*15+notes.length*10+unlocked*25;
+  const xp=(st.games||0)*10+(st.study||0)*2+doneTasks*15+notes.length*10+unlocked*25+(typeof vqXP==='function'?vqXP():0);
   const lvl=Math.floor(xp/100)+1;
   const toNext=xp%100;
   const joined=p.created_at?new Date(p.created_at).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'';
@@ -857,10 +862,10 @@ function renderProfile(){
         stat('BADGES',unlocked+'/'+achList.length,'vrijgespeeld')+
         stat('GAMES',st.games||0,'gespeeld')+
         stat('STUDY',st.study||0,'kaarten goed')+
-        stat('TAKEN',doneTasks,'afgevinkt')+
+        stat('TAKEN',doneTasks,'afgevinkt')+(typeof vqStreak==='function'?stat('STREAK',vqStreak()+' d','op rij'):'')+
       '</div>'+
       '<div class="card span-12"><div class="section-title">Badges</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">'+(badges||'<div class="empty">Nog geen badges.</div>')+'</div></div>'+
-      '<div class="card span-6"><div class="eyebrow">BESTE SCORES</div><h2 style="margin-bottom:8px">Highscores</h2>'+(bestRows||'<div class="empty">Nog geen scores. Speel een potje.</div>')+'<div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div></div>'+
+      '<div class="card span-12" style="border-color:rgba(242,207,107,.28);background:linear-gradient(135deg,rgba(242,207,107,.08),rgba(255,255,255,.02))"><div class="eyebrow" style="color:#f2cf6b">VYNE WRAPPED</div><h2>Je maand in cijfers</h2><p class="muted" style="font-size:12px">Bekijk je maandoverzicht en deel je kaart.</p><div class="actions"><button class="btn secondary" data-page="wrapped" style="border-color:rgba(242,207,107,.45);color:#f2cf6b">Open Wrapped</button></div></div>'+'<div class="card span-6"><div class="eyebrow">BESTE SCORES</div><h2 style="margin-bottom:8px">Highscores</h2>'+(bestRows||'<div class="empty">Nog geen scores. Speel een potje.</div>')+'<div class="actions"><button class="btn secondary" data-page="arcade">Naar Arcade</button></div></div>'+
       '<div class="card span-6"><div class="eyebrow">NOTITIES</div><h2>'+notes.length+' opgeslagen</h2><p class="muted" style="font-size:12px">Je notities, taken en games tellen mee voor je XP.</p><div class="actions"><button class="btn secondary" data-page="notes">Naar Notes</button></div></div>'+
     '</div>');
 }
