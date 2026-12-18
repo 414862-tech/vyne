@@ -1523,3 +1523,512 @@ footer span{color:#76e3c0 !important}
 @media(prefers-reduced-motion:reduce){
   .vyne-pop,.content.vyne-page-in > *{animation:none !important}
 }
+
+
+/* ============================================================
+   VYNE THEME 5 — CAPSULE (build v37)
+   Zwevende pill-navigatie bovenaan, grote zachte ronde kaarten,
+   capsule-knoppen, mint op midnight navy.
+   ============================================================ */
+
+html{background:#050b13 !important}
+body{
+  background-color:#050b13 !important;
+  background-image:
+    radial-gradient(520px 420px at 96% -4%, rgba(118,227,192,.10), transparent 68%),
+    radial-gradient(520px 520px at -6% 78%, rgba(118,227,192,.07), transparent 70%),
+    radial-gradient(900px 620px at 50% 115%, rgba(42,110,150,.16), transparent 68%) !important;
+  background-attachment:fixed !important;
+  color:#eaf4fb !important;
+}
+body::before{
+  display:block !important;
+  content:"" !important;
+  position:fixed !important; inset:0 !important; z-index:0 !important;
+  pointer-events:none !important;
+  background:
+    radial-gradient(circle at 92% 26%, rgba(118,227,192,.075) 0 190px, transparent 192px),
+    radial-gradient(circle at 100% 26%, rgba(118,227,192,.045) 0 300px, transparent 302px),
+    radial-gradient(circle at 2% 82%, rgba(118,227,192,.055) 0 170px, transparent 172px),
+    radial-gradient(circle at 6% 88%, rgba(118,227,192,.03) 0 290px, transparent 292px) !important;
+  filter:none !important;
+  animation:none !important;
+}
+
+/* ---------- app frame ---------- */
+.app{display:block !important; min-height:100dvh !important; position:relative; z-index:1}
+.main{display:block !important; width:100% !important; min-width:0; min-height:100dvh}
+.content{
+  width:100% !important;
+  max-width:1140px !important;
+  margin:0 auto !important;
+  padding:112px 26px 72px !important;
+  box-sizing:border-box;
+}
+
+/* ---------- zwevende capsule topbar ---------- */
+.topbar.capsule{
+  position:fixed !important;
+  top:16px !important; left:50% !important;
+  transform:translateX(-50%) !important;
+  width:min(980px, calc(100vw - 32px)) !important;
+  height:64px !important;
+  display:flex !important; align-items:center !important; gap:8px !important;
+  padding:0 12px 0 16px !important;
+  margin:0 !important;
+  background:rgba(11,26,43,.92) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,0) 55%) !important;
+  border:1px solid rgba(118,227,192,.18) !important;
+  border-radius:999px !important;
+  box-shadow:0 22px 60px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%) !important;
+  backdrop-filter:blur(18px) saturate(145%) !important;
+  z-index:50 !important;
+}
+.topbar.capsule .crumb{display:none !important}
+.cap-brand{
+  display:flex !important; align-items:center !important; gap:10px !important;
+  flex:0 0 auto;
+  text-decoration:none !important;
+  padding:0 6px 0 2px !important;
+  background:none !important; border:0 !important; box-shadow:none !important;
+}
+.cap-logo{
+  display:grid !important; place-items:center !important;
+  width:34px !important; height:34px !important;
+  border-radius:50% !important;
+  background:linear-gradient(145deg,#8ff0d4,#4dc7a8) !important;
+  color:#062018 !important;
+  font:700 16px 'Space Grotesk',sans-serif !important;
+  box-shadow:0 0 0 4px rgba(118,227,192,.10), inset 0 1px 0 rgba(255,255,255,.5) !important;
+}
+.cap-word{
+  font:600 17px 'Space Grotesk',sans-serif !important;
+  letter-spacing:4.5px !important;
+  color:#f2fbff !important;
+}
+.capnav{
+  display:flex !important; align-items:center !important; gap:4px !important;
+  margin:0 auto !important;
+  padding:4px !important;
+  background:rgba(255,255,255,.032) !important;
+  border:1px solid rgba(118,227,192,.08) !important;
+  border-radius:999px !important;
+}
+.capnav button{
+  width:40px !important; height:40px !important;
+  display:grid !important; place-items:center !important;
+  padding:0 !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:#8aa0b4 !important;
+  font-size:17px !important; line-height:1 !important;
+  box-shadow:none !important;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease !important;
+}
+.capnav button span{display:block !important; font-size:18px !important; line-height:1 !important}
+.capnav button:hover{background:rgba(255,255,255,.06) !important;color:#eaf4fb !important;transform:translateY(-1px) !important}
+.capnav button.active{
+  background:linear-gradient(150deg,#8df0d1,#59cfb0) !important;
+  color:#062018 !important;
+  border-color:rgba(255,255,255,.35) !important;
+  box-shadow:0 8px 18px rgba(118,227,192,.30), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+.topbar.capsule .top-actions{margin-left:0 !important;display:flex !important;align-items:center !important;gap:6px !important;flex:0 0 auto}
+.topbar.capsule .status-dot{display:block !important;width:7px !important;height:7px !important;margin:0 4px 0 0 !important;background:#76e3c0 !important;box-shadow:0 0 12px rgba(118,227,192,.7) !important}
+.topbar.capsule .icon-btn,
+.topbar.capsule .mobile-menu{
+  width:38px !important; height:38px !important;
+  display:grid !important; place-items:center !important;
+  padding:0 !important;
+  border-radius:50% !important;
+  background:rgba(255,255,255,.04) !important;
+  border:1px solid rgba(118,227,192,.14) !important;
+  color:#cfe0ec !important;
+  font-size:15px !important; line-height:1 !important;
+  box-shadow:none !important;
+}
+.topbar.capsule .icon-btn:hover,
+.topbar.capsule .mobile-menu:hover{background:rgba(118,227,192,.12) !important;border-color:rgba(118,227,192,.35) !important;color:#f2fbff !important;transform:none !important}
+.topbar.capsule .avatar,
+.topbar.capsule .avatar.small{
+  width:38px !important; height:38px !important;
+  padding:0 !important;
+  display:grid !important; place-items:center !important;
+  border-radius:50% !important;
+  border:0 !important;
+  background:linear-gradient(145deg,#8ff0d4,#52cdae) !important;
+  color:#062018 !important;
+  font:700 14px 'Space Grotesk',sans-serif !important;
+  cursor:pointer !important;
+  box-shadow:0 0 0 3px rgba(118,227,192,.14), inset 0 1px 0 rgba(255,255,255,.45) !important;
+}
+
+/* ---------- oude zijbalk = verborgen menu-drawer ---------- */
+.sidebar{
+  position:fixed !important;
+  top:16px !important; bottom:16px !important; left:16px !important;
+  width:288px !important;
+  transform:translateX(calc(-100% - 40px)) !important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1) !important;
+  display:flex !important; flex-direction:column !important;
+  min-height:0 !important;
+  padding:22px 14px 16px !important;
+  background:#0b1a2b !important;
+  background-image:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%) !important;
+  border:1px solid rgba(118,227,192,.20) !important;
+  border-radius:28px !important;
+  box-shadow:0 34px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  z-index:60 !important;
+  overflow-y:auto !important;
+}
+.sidebar.show{transform:translateX(0) !important; left:16px !important}
+.sidebar .brand{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:20px !important; font-weight:600 !important;
+  letter-spacing:4px !important; color:#f2fbff !important;
+  padding:0 6px 22px !important;
+}
+.sidebar .brand-mark{width:32px !important;height:32px !important;border-radius:12px !important}
+.sidebar .workspace-label{font-family:'Space Grotesk',sans-serif !important;font-size:9px !important;letter-spacing:2.5px !important;color:#6f8a9f !important;padding-left:8px !important}
+.nav-item{
+  font-family:'DM Sans',sans-serif !important;
+  font-size:13px !important; font-weight:500 !important;
+  letter-spacing:0 !important; text-transform:none !important;
+  color:#9db0c2 !important;
+  border-radius:14px !important;
+  padding:11px 13px !important;
+  margin:1px 0 !important;
+}
+.nav-item span{color:#76e3c0 !important;font-size:14px !important}
+.nav-item b{color:#6f8a9f !important}
+.nav-item:hover{background:rgba(118,227,192,.07) !important;color:#f2fbff !important;transform:none !important}
+.nav-item.active{
+  background:rgba(118,227,192,.14) !important;
+  background-image:none !important;
+  color:#b7f7e3 !important;
+  box-shadow:inset 0 0 0 1px rgba(118,227,192,.24) !important;
+}
+.nav-item.active:before{display:none !important}
+.nav-item.active span{color:#76e3c0 !important}
+.subnav button{
+  font-family:'DM Sans',sans-serif !important;
+  font-size:12px !important; letter-spacing:0 !important;
+  color:#8b9fb1 !important; border-radius:11px !important;
+  padding:8px 12px !important;
+}
+.subnav button.selected{background:rgba(118,227,192,.10) !important;color:#b7f7e3 !important;box-shadow:inset 2px 0 0 #76e3c0 !important}
+.sidebar .user-mini{border-top:1px solid rgba(118,227,192,.14) !important;border-radius:16px !important;padding:14px 8px 0 !important;background:transparent !important}
+.sidebar .avatar{border-radius:50% !important;background:#76e3c0 !important;color:#062018 !important;box-shadow:none !important;font-family:'Space Grotesk' !important}
+.sidebar .user-mini strong{font-family:'Space Grotesk' !important;font-weight:600 !important;font-size:12px !important;color:#eaf4fb !important}
+.sidebar .user-mini small{font-family:'DM Sans' !important;text-transform:none !important;letter-spacing:0 !important;font-size:10px !important;color:#7f95a9 !important}
+
+/* ---------- koppen: rond en modern, gecentreerd ---------- */
+h1,h2,h3,.hero h1,.welcome h2,.card h2,.card h3,.deck h3,.deck-info h3,.game-info h3,.section-title,.stat{
+  font-family:'Space Grotesk','DM Sans',sans-serif !important;
+  font-weight:600 !important;
+  color:#f2fbff !important;
+  letter-spacing:-.6px !important;
+}
+.hero{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  text-align:center !important;
+  gap:6px !important;
+  margin-bottom:26px !important;
+}
+.hero > div:first-child{display:flex;flex-direction:column;align-items:center;gap:8px}
+.hero .date-chip{display:none !important}
+.hero h1{
+  background:none !important;
+  -webkit-background-clip:initial !important; background-clip:initial !important;
+  -webkit-text-fill-color:#f2fbff !important;
+  color:#f2fbff !important;
+  font-size:clamp(32px,3.8vw,48px) !important;
+  line-height:1.04 !important;
+  letter-spacing:-1.4px !important;
+  font-weight:600 !important;
+  text-shadow:none !important;
+}
+.eyebrow{
+  display:inline-flex !important; align-items:center !important; gap:6px;
+  background:rgba(118,227,192,.08) !important;
+  border:1px solid rgba(118,227,192,.18) !important;
+  border-left:1px solid rgba(118,227,192,.18) !important;
+  border-radius:999px !important;
+  padding:5px 11px !important;
+  color:#9ff5de !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:9.5px !important; font-weight:600 !important;
+  letter-spacing:1.7px !important;
+  text-transform:uppercase !important;
+  line-height:1.3 !important;
+  box-shadow:none !important; text-shadow:none !important;
+}
+.section-title{
+  display:block !important;
+  font-size:21px !important;
+  font-weight:600 !important;
+  color:#f2fbff !important;
+  border-bottom:0 !important;
+  padding-bottom:0 !important;
+  margin:34px 0 14px !important;
+  letter-spacing:-.3px !important;
+  text-shadow:none !important;
+}
+.section-title::before{display:none !important}
+.muted{color:#8aa0b4 !important}
+.stat{font-size:30px !important;letter-spacing:-.8px !important;color:#f2fbff !important}
+.stat-label{font-family:'DM Sans',sans-serif !important;font-size:11px !important;letter-spacing:0 !important;text-transform:none !important;color:#8aa0b4 !important}
+
+/* ---------- grote ronde kaarten ---------- */
+.card,.deck,.settings-card,.game-card,.game-stage,.ach,.sheet,.modal,.set-grid,.crew-row,.sd-pad{
+  background-color:#0c1a2a !important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.008) 46%,rgba(0,0,0,.12)) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  border:1px solid rgba(118,227,192,.15) !important;
+  border-radius:28px !important;
+  box-shadow:0 18px 44px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+}
+.card{padding:26px !important;position:relative;overflow:hidden}
+.card::after,.deck::after{display:none !important}
+.deck{position:relative;padding:22px !important;gap:14px !important}
+.card:hover,.deck:hover,.settings-card:hover,.ach:hover{transform:translateY(-2px) !important;border-color:rgba(118,227,192,.30) !important;box-shadow:0 24px 54px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.08) !important}
+.card:active,.deck:active,.settings-card:active,.game-card:active{transform:none !important}
+.card h2{font-size:24px !important;line-height:1.15 !important;letter-spacing:-.5px !important}
+.welcome{
+  min-height:250px !important;
+  background-color:#0c1c2e !important;
+  background-image:
+    radial-gradient(420px 280px at 88% 42%, rgba(118,227,192,.30), transparent 68%),
+    radial-gradient(240px 180px at 70% 90%, rgba(70,160,220,.22), transparent 70%),
+    linear-gradient(130deg,#0e2236,#0a1828 60%,#0c2231) !important;
+  border:1px solid rgba(118,227,192,.22) !important;
+  border-radius:32px !important;
+  box-shadow:0 22px 50px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.09) !important;
+}
+.welcome::before{
+  background-image:radial-gradient(circle at 86% 32%, rgba(255,255,255,.12), transparent 42%) !important;
+  -webkit-mask-image:none !important; mask-image:none !important;
+  background-size:auto !important;
+}
+.welcome h2{font-size:clamp(28px,3vw,38px) !important;line-height:1.1 !important;letter-spacing:-.9px !important;max-width:540px !important}
+.welcome p{color:#9fb6ca !important}
+
+/* ---------- capsule-knoppen ---------- */
+.btn,.btn.primary,.btn:not(.secondary):not(.ghost):not(.danger):not(.icon),#vyneAuth .auth-submit{
+  background-color:#76e3c0 !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 52%),linear-gradient(180deg,#86edcf,#5ad3b1) !important;
+  color:#062018 !important;
+  border:1px solid rgba(255,255,255,.34) !important;
+  border-radius:999px !important;
+  box-shadow:0 10px 24px rgba(118,227,192,.22), inset 0 1px 0 rgba(255,255,255,.55) !important;
+  text-shadow:none !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:12px !important; font-weight:600 !important;
+  letter-spacing:.2px !important; text-transform:none !important;
+  padding:12px 20px !important;
+  transition:transform .14s ease,box-shadow .18s ease,filter .18s ease,background-color .18s ease !important;
+}
+.btn:hover,.btn.primary:hover,#vyneAuth .auth-submit:hover{
+  background-color:#86edcf !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 52%),linear-gradient(180deg,#8ff0d4,#63d9b8) !important;
+  border-color:rgba(255,255,255,.42) !important;
+  color:#062018 !important;
+  transform:translateY(-1px) !important;
+  filter:none !important;
+  box-shadow:0 14px 30px rgba(118,227,192,.30), inset 0 1px 0 rgba(255,255,255,.6) !important;
+}
+.btn:active{transform:translateY(1px) !important;box-shadow:0 5px 12px rgba(0,0,0,.3), inset 0 2px 5px rgba(0,0,0,.2) !important}
+.btn.secondary,.btn.ghost,#vyneAuth .auth-switch{
+  background:rgba(255,255,255,.045) !important;
+  background-image:none !important;
+  color:#dcebf5 !important;
+  border:1px solid rgba(118,227,192,.16) !important;
+  border-radius:999px !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  text-shadow:none !important;
+}
+.btn.ghost{color:#76e3c0 !important;border-color:rgba(118,227,192,.28) !important}
+.btn.secondary:hover,.btn.ghost:hover,#vyneAuth .auth-switch:hover{
+  background:rgba(118,227,192,.12) !important;
+  border-color:rgba(118,227,192,.40) !important;
+  color:#b7f7e3 !important;
+  transform:translateY(-1px) !important;
+  box-shadow:none !important;
+}
+.btn.danger{background:#d85a4b !important;background-image:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0) 55%) !important;color:#fff5f2 !important;border-color:rgba(255,255,255,.28) !important}
+.btn.small{padding:9px 14px !important;font-size:11px !important;border-radius:999px !important}
+
+/* ---------- invoervelden ---------- */
+.input,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],textarea,select{
+  background:rgba(7,19,32,.72) !important;
+  background-image:none !important;
+  border:1px solid rgba(118,227,192,.14) !important;
+  border-radius:18px !important;
+  color:#eaf4fb !important;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.28) !important;
+  font-family:'DM Sans',sans-serif !important;
+  padding:13px 16px !important;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease !important;
+}
+.input:focus,input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,input[type=number]:focus,input[type=search]:focus,input[type=date]:focus,textarea:focus,select:focus{
+  border-color:rgba(118,227,192,.62) !important;
+  background:rgba(9,24,39,.88) !important;
+  box-shadow:0 0 0 3px rgba(118,227,192,.14) !important;
+  outline:none !important;
+}
+.input::placeholder,textarea::placeholder{color:#6f889c !important}
+#vyneAuth input{background:rgba(7,19,32,.72) !important;border:1px solid rgba(118,227,192,.16) !important;border-radius:16px !important;box-shadow:inset 0 1px 4px rgba(0,0,0,.25) !important}
+#vyneAuth input:focus{border-color:rgba(118,227,192,.62) !important;box-shadow:0 0 0 3px rgba(118,227,192,.14) !important}
+
+/* ---------- chips, rijen, lege staten ---------- */
+.pill,.date-chip,.arcade-chip{
+  background:rgba(255,255,255,.04) !important;
+  background-image:none !important;
+  border:1px solid rgba(118,227,192,.15) !important;
+  color:#b3c7d8 !important;
+  border-radius:999px !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:10.5px !important; letter-spacing:.2px !important; text-transform:none !important;
+}
+.arcade-chip b{color:#76e3c0 !important;font-family:'Space Grotesk' !important}
+.arcade-chip.act:hover,.arcade-chip.on{background:rgba(118,227,192,.13) !important;color:#b7f7e3 !important;border-color:rgba(118,227,192,.42) !important}
+.feature-row{border-bottom:1px solid rgba(118,227,192,.09) !important;border-radius:16px !important;padding:14px 10px !important;transition:background .16s ease}
+.feature-row:hover{background:rgba(118,227,192,.05) !important}
+.feature-row small{color:#8aa0b4 !important}
+.feature-icon{background:rgba(118,227,192,.10) !important;background-image:none !important;border:1px solid rgba(118,227,192,.18) !important;color:#76e3c0 !important;border-radius:50% !important;box-shadow:none !important}
+.task{border-bottom:1px solid rgba(118,227,192,.09) !important;border-radius:18px !important;padding:12px 14px !important;transition:background .16s ease}
+.task:hover{background:rgba(118,227,192,.05) !important}
+.empty{border:1px dashed rgba(118,227,192,.22) !important;background:rgba(255,255,255,.02) !important;color:#8aa0b4 !important;border-radius:24px !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.toast{
+  background:#d9f7ee !important;background-image:none !important;color:#06231c !important;
+  border:1px solid rgba(255,255,255,.5) !important;border-radius:999px !important;
+  box-shadow:0 18px 46px rgba(0,0,0,.45) !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  font-family:'Space Grotesk',sans-serif !important;font-size:12px !important;font-weight:600 !important;
+  letter-spacing:.1px !important;text-transform:none !important;padding:12px 20px !important;
+}
+.row-del{border-radius:999px !important;background:rgba(255,90,80,.10) !important;border:1px solid rgba(255,120,110,.35) !important;color:#ffb4ae !important;font-family:'Space Grotesk',sans-serif !important;font-size:10px !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important;padding:7px 12px !important}
+.row-del:hover{background:rgba(255,90,80,.18) !important;border-color:rgba(255,120,110,.6) !important;color:#ffd6d2 !important}
+
+/* ---------- study decks ---------- */
+.deck-mark{background:linear-gradient(145deg,#8ff0d4,#4fc7a8) !important;color:#062018 !important;border-radius:50% !important;font-family:'Space Grotesk' !important;font-weight:700 !important}
+.deck-bar{height:8px !important;border-radius:999px !important;background:rgba(118,227,192,.10) !important;border:0 !important;overflow:hidden}
+.deck-bar i{background:linear-gradient(90deg,#4bbfa6,#8ff0d4) !important;border-radius:999px !important}
+.deck-info p,.deck-foot{font-family:'DM Sans',sans-serif !important;font-size:10.5px !important;letter-spacing:0 !important;color:#8aa0b4 !important}
+.deck-weak{border-color:rgba(232,200,119,.42) !important;background:rgba(232,200,119,.07) !important;color:#ffe2a3 !important}
+.deck-weak:hover{border-color:rgba(232,200,119,.68) !important}
+.deck-share{border:1px dashed rgba(118,227,192,.35) !important;border-radius:20px !important;background:rgba(5,14,24,.5) !important}
+.deck-share b{color:#b7f7e3 !important;font-family:'Space Grotesk',sans-serif !important}
+.deck-share-label{color:#8aa0b4 !important}
+
+/* ---------- arcade ---------- */
+.game-card{border-radius:28px !important;overflow:hidden}
+.game-card:hover,.game-card:focus-within{transform:translateY(-4px) !important;border-color:rgba(118,227,192,.34) !important;box-shadow:0 24px 54px rgba(0,0,0,.36) !important}
+.game-art{
+  background-color:#102436 !important;
+  background-image:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 45%,rgba(0,0,0,.16)),linear-gradient(150deg,#1d4a55,#102436 75%) !important;
+  border-bottom:1px solid rgba(118,227,192,.12) !important;
+}
+.game-art::before{background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) !important}
+.game-art::after{background:radial-gradient(ellipse,rgba(118,227,192,.24),transparent 66%) !important}
+.game-info .btn{background:rgba(255,255,255,.05) !important;background-image:none !important;color:#dcebf5 !important;border:1px solid rgba(118,227,192,.16) !important;box-shadow:none !important}
+.game-info .btn:hover{background:#76e3c0 !important;color:#062018 !important;border-color:#76e3c0 !important}
+.game-stage{background:#08111d !important;border:1px solid rgba(118,227,192,.16) !important;border-radius:28px !important;box-shadow:0 20px 48px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05) !important}
+.game-stage canvas{border-radius:18px !important;box-shadow:0 14px 34px rgba(0,0,0,.45) !important;border:1px solid rgba(118,227,192,.14) !important}
+#gameModes{background:rgba(255,255,255,.035) !important;border:1px solid rgba(118,227,192,.12) !important;border-radius:999px !important;padding:5px !important}
+#gameModes .arcade-chip{background:transparent !important;border:1px solid transparent !important;border-radius:999px !important;color:#b3c7d8 !important;font-family:'Space Grotesk' !important;letter-spacing:.2px !important}
+#gameModes .arcade-chip.on{background:#76e3c0 !important;color:#062018 !important;border-color:rgba(255,255,255,.35) !important;box-shadow:0 6px 16px rgba(118,227,192,.24) !important}
+.chess-grid,.sudoku-grid{border-radius:20px !important;border:1px solid rgba(118,227,192,.16) !important;box-shadow:0 18px 40px rgba(0,0,0,.32) !important}
+.chess-grid{border-radius:20px !important}
+.chess-grid .sq.light{background:#17324b !important}
+.chess-grid .sq.dark{background:#0e2134 !important}
+.sudoku-grid .cell{background:#0d2033 !important;border-right:1px solid #16304a !important;border-bottom:1px solid #16304a !important}
+.sudoku-grid .cell.given{background:#122a40 !important}
+.sd-pad{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+.sd-key{background:rgba(255,255,255,.045) !important;border:1px solid rgba(118,227,192,.14) !important;border-radius:14px !important;color:#eaf4fb !important}
+.sd-key:active{background:rgba(118,227,192,.18) !important;color:#b7f7e3 !important}
+
+/* ---------- chat, groepen, login, modals ---------- */
+.bubble,.msg{background:rgba(255,255,255,.055) !important;background-image:none !important;border:1px solid rgba(118,227,192,.10) !important;box-shadow:none !important;border-radius:20px !important}
+.msg.mine .bubble{background:linear-gradient(160deg,#79e2c2,#52c9ac) !important;border-color:rgba(255,255,255,.25) !important;color:#062018 !important;border-top-right-radius:8px !important}
+.msg-name{color:#8ff0d4 !important;font-family:'Space Grotesk' !important;letter-spacing:.2px !important}
+.thread,.conv-people{border-color:rgba(118,227,192,.10) !important}
+.thread:hover{background:rgba(118,227,192,.05) !important}
+.add-member{background:rgba(255,255,255,.03) !important;border:1px solid rgba(118,227,192,.14) !important;border-radius:18px !important}
+.chip{background:rgba(255,255,255,.045) !important;border:1px solid rgba(118,227,192,.15) !important;color:#c9dce8 !important;border-radius:999px !important}
+button.chip.add:hover{background:rgba(118,227,192,.15) !important;border-color:rgba(118,227,192,.42) !important;color:#b7f7e3 !important}
+.sheet,.modal{background:#0c1a2a !important;border:1px solid rgba(118,227,192,.20) !important;border-radius:28px !important;box-shadow:0 40px 100px rgba(0,0,0,.65) !important}
+.ach.on{border-color:rgba(118,227,192,.42) !important;box-shadow:0 18px 44px rgba(0,0,0,.32) !important}
+.ach-icon{background:rgba(118,227,192,.10) !important;background-image:none !important;border:1px solid rgba(118,227,192,.16) !important;border-radius:50% !important;box-shadow:none !important}
+.arrow{color:#76e3c0 !important}
+#vyneAuth{background:rgba(5,11,19,.90) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important}
+#vyneAuth .auth-card{background:#0c1a2a !important;background-image:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,0) 50%) !important;border:1px solid rgba(118,227,192,.20) !important;border-radius:32px !important;box-shadow:0 40px 100px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08) !important}
+#vyneLogout{background:rgba(255,255,255,.045) !important;border:1px solid rgba(118,227,192,.16) !important;border-radius:999px !important;color:#dcebf5 !important}
+
+/* ---------- footer & scroll ---------- */
+footer{border-top:0 !important;color:#5f7789 !important;font-family:'DM Sans',sans-serif !important;font-size:9.5px !important;letter-spacing:1.4px !important;text-align:center !important;padding-bottom:24px !important}
+footer span{color:#76e3c0 !important}
+*::-webkit-scrollbar-thumb{background:#21415a !important;border:2px solid #050b13 !important;border-radius:99px !important}
+*::-webkit-scrollbar-thumb:hover{background:#3a6b7f !important}
+:focus-visible{box-shadow:0 0 0 3px rgba(118,227,192,.20) !important;border-radius:999px !important}
+
+/* ---------- telefoon ---------- */
+@media(max-width:850px){
+  .content{padding:104px 20px 56px !important}
+}
+@media(max-width:700px){
+  .topbar.capsule{
+    top:10px !important;
+    width:calc(100vw - 20px) !important;
+    height:56px !important;
+    padding:0 8px 0 12px !important;
+    gap:4px !important;
+  }
+  .cap-logo{width:30px !important;height:30px !important;font-size:14px !important}
+  .cap-word{font-size:15px !important;letter-spacing:3.2px !important}
+  .capnav{display:none !important}
+  .topbar.capsule .top-actions{margin-left:auto !important;gap:4px !important}
+  .topbar.capsule .status-dot{display:none !important}
+  .topbar.capsule .icon-btn,.topbar.capsule .mobile-menu{width:34px !important;height:34px !important;font-size:13px !important}
+  .topbar.capsule .avatar,.topbar.capsule .avatar.small{width:34px !important;height:34px !important;font-size:12px !important}
+  .content{padding:84px 14px 118px !important}
+  .card{padding:18px !important;border-radius:24px !important}
+  .welcome{border-radius:28px !important;min-height:210px !important}
+  .welcome h2{font-size:28px !important}
+  .hero h1{font-size:clamp(30px,10vw,42px) !important}
+  .mobile-nav{
+    left:10px !important;right:10px !important;bottom:10px !important;
+    display:grid !important;grid-template-columns:repeat(5,1fr) !important;gap:2px !important;
+    background:rgba(11,26,43,.94) !important;
+    border:1px solid rgba(118,227,192,.18) !important;
+    border-radius:999px !important;
+    padding:7px 7px calc(7px + env(safe-area-inset-bottom)) !important;
+    box-shadow:0 18px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07) !important;
+    -webkit-backdrop-filter:blur(16px) !important;backdrop-filter:blur(16px) !important;
+  }
+  .mobile-nav button{
+    background:transparent !important;border:0 !important;
+    color:#8aa0b4 !important;
+    font-family:'Space Grotesk',sans-serif !important;
+    font-size:9px !important;font-weight:500 !important;letter-spacing:.2px !important;text-transform:none !important;
+    display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:3px !important;
+    padding:7px 2px !important;border-radius:999px !important;min-height:44px !important;
+  }
+  .mobile-nav button span{font-size:17px !important;line-height:1 !important;color:#7d95a9 !important}
+  .mobile-nav button.active{background:rgba(118,227,192,.16) !important;color:#b7f7e3 !important;box-shadow:inset 0 0 0 1px rgba(118,227,192,.24) !important}
+  .mobile-nav button.active span{color:#76e3c0 !important}
+  .sidebar{top:10px !important;bottom:10px !important;left:10px !important;width:min(292px,calc(100vw - 20px)) !important;border-radius:26px !important}
+  .sidebar.show{left:10px !important}
+}
+@media(max-width:390px){
+  .cap-word{display:none !important}
+}
