@@ -2,6 +2,33 @@ const content=document.getElementById('content'), crumb=document.getElementById(
 const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped'};
 let current='home', snakeTimer=null, snake=null;
 
+/* ---------- slimme taken: datumlabels ---------- */
+function taskDueInfo(due){
+  if(!due) return null;
+  const d=new Date(String(due)+'T12:00:00');
+  if(isNaN(d.getTime())) return null;
+  const n=new Date();
+  const a=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const b=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  const diff=Math.round((a-b)/86400000);
+  let label;
+  if(diff===0) label='Vandaag';
+  else if(diff===1) label='Morgen';
+  else if(diff===2) label='Overmorgen';
+  else if(diff===-1) label='Gisteren';
+  else label=d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+  return {label:label,diff:diff,late:diff<0};
+}
+function taskDueChip(t){
+  const info=taskDueInfo(t&&t.due);
+  if(!info) return '';
+  const late=info.late&&!t.done;
+  const col=late?'#f2cf6b':'#76e3c0';
+  const bor=late?'rgba(242,207,107,.55)':'rgba(118,227,192,.35)';
+  const bg=late?'rgba(242,207,107,.10)':'rgba(118,227,192,.08)';
+  return `<span style="margin-left:auto;flex:0 0 auto;font-size:11px;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid ${bor};color:${col};background:${bg};white-space:nowrap">${esc(info.label)}</span>`;
+}
+
 /* VYNE AUTH CONFIG
    Vul hier je Supabase Project URL en anon/publiceerbare key in.
    Gebruik NOOIT de service_role/secret key in deze browsercode.
@@ -530,7 +557,7 @@ function render(page='home'){
         <div class="card span-4">
           <div class="eyebrow">TAKEN</div>
           <h2>${openTasks.length} open</h2>
-          ${openTasks.length?openTasks.map(t=>`<div class="feature-row"><strong>${esc(t.text)}</strong></div>`).join(''):'<div class="empty">Geen open taken.</div>'}
+          ${openTasks.length?openTasks.map(t=>`<div class="feature-row"><strong>${esc(t.text)}</strong>${taskDueChip(t)}</div>`).join(''):'<div class="empty">Geen open taken.</div>'}
           <div class="actions"><button class="btn secondary" data-page="tasks">Alle taken</button></div>
         </div>
 
@@ -670,6 +697,7 @@ function render(page='home'){
       `<div class="card">
         <div class="row">
           <input class="input" id="taskInput" placeholder="Nieuwe taak...">
+          <input class="input" id="taskDue" type="date" aria-label="Datum" style="flex:0 0 auto;width:auto;max-width:150px;color-scheme:dark">
           <button class="btn" id="addTask" style="flex:0 0 auto">Toevoegen</button>
         </div>
 
@@ -677,7 +705,7 @@ function render(page='home'){
           ${tasks.map((t,i)=>`
             <label class="task ${t.done?'done':''}">
               <input type="checkbox" data-task="${i}" ${t.done?'checked':''}>
-              <span>${esc(t.text)}</span>
+              <span>${esc(t.text)}</span>${taskDueChip(t)}
             </label>
           `).join('')||'<div class="empty">Nog geen taken.</div>'}
         </div>
@@ -940,7 +968,11 @@ document.addEventListener('click',e=>{
 
     if(v){
       const a=saved('tasks',[]);
-      a.push({text:v,done:false});
+      const dueEl=document.getElementById('taskDue');
+      const due=dueEl&&/^\d{4}-\d{2}-\d{2}$/.test(dueEl.value)?dueEl.value:'';
+      const item={text:v,done:false};
+      if(due) item.due=due;
+      a.push(item);
       store('tasks',a);
       render('tasks');
     }
