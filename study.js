@@ -15,6 +15,22 @@ function srsSave(list){
 }
 function srsUid(){ return Math.random().toString(36).slice(2, 9); }
 
+function srsWeak(card){
+  if (!card || !(card.lapses > 0)) return false;
+  return (card.reps || 0) < 3;
+}
+
+function srsWeakCards(deck){
+  return ((deck && deck.cards) || []).filter(srsWeak);
+}
+
+var srsShare = null;
+var srsPendingCode = '';
+try {
+  const sc = new URLSearchParams(location.search).get('study');
+  if (sc) srsPendingCode = String(sc).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+} catch(e){}
+
 function srsEsc(s){
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -128,21 +144,24 @@ function srsStats(deck){
   const total = deck.cards.length;
   const due = deck.cards.filter(function(c){ return (c.due || 0) <= now; }).length;
   const learned = deck.cards.filter(function(c){ return (c.ivl || 0) > 0 || (c.due || 0) > now; }).length;
-  return { total: total, due: due, learned: learned, pct: total ? Math.round(learned / total * 100) : 0 };
+  const weak = deck.cards.filter(srsWeak).length;
+  return { total: total, due: due, learned: learned, weak: weak, pct: total ? Math.round(learned / total * 100) : 0 };
 }
 
 function srsGrade(card, good){
   if (good){
     card.reps = (card.reps || 0) + 1;
-    card.ivl = card.ivl ? Math.min(120, Math.round(card.ivl * (card.ease || 2.5))) : 1;
-    card.ease = Math.min(3, (card.ease || 2.5) + 0.05);
+    const ease = card.ease || 2.5;
+    const mult = (card.lapses > 0) ? 1 + (ease - 1) * 0.55 : ease;
+    card.ivl = card.ivl ? Math.min(120, Math.max(1, Math.round(card.ivl * mult))) : 1;
+    card.ease = Math.min(3, ease + 0.05);
     card.due = Date.now() + card.ivl * SRS_DAY;
   } else {
     card.lapses = (card.lapses || 0) + 1;
     card.ease = Math.max(1.3, (card.ease || 2.5) - 0.2);
     card.ivl = 0;
     card.reps = 0;
-    card.due = Date.now() + 10 * SRS_MIN;
+    card.due = Date.now() + 5 * SRS_MIN;
   }
 }
 
@@ -188,12 +207,23 @@ function studyRenderDecks(){
   const decks = list.map(function(d){
     const st = srsStats(d);
     const initial = String(d.name || '?').trim().charAt(0).toUpperCase() || '?';
+    const shareBox = (srsShare && srsShare.deckId === d.id)
+      ? '<div class="deck-share">' +
+          '<div><span class="deck-share-label">Deelcode</span><b>' + srsEsc(srsShare.code) + '</b></div>' +
+          '<div class="deck-share-btns">' +
+            '<button class="btn secondary" data-srs-copy="' + srsShare.code + '">Kopieer code</button>' +
+            '<button class="btn secondary" data-srs-copylink="' + srsShare.code + '">Kopieer link</button>' +
+          '</div>' +
+        '</div>'
+      : '';
     return '<article class="deck">' +
       '<div class="deck-head">' +
         '<div class="deck-mark">' + srsEsc(initial) + '</div>' +
         '<div class="deck-info">' +
           '<h3>' + srsEsc(d.name) + '</h3>' +
-          '<p>' + st.total + ' kaarten \u00b7 ' + st.due + ' te doen</p>' +
+          '<p>' + st.total + ' kaarten \u00b7 ' + st.due + ' te doen' +
+            (st.weak ? ' \u00b7 ' + st.weak + ' lastig' : '') +
+            (d.sharedBy ? ' \u00b7 van ' + srsEsc(d.sharedBy) : '') + '</p>' +
         '</div>' +
         '<button class="deck-del" data-srs-del="' + d.id + '" title="Lijst verwijderen">\u00d7</button>' +
       '</div>' +
@@ -201,8 +231,11 @@ function studyRenderDecks(){
       '<div class="deck-foot"><span>' + st.pct + '% geleerd</span><span>' + (st.due ? 'nog ' + st.due + ' te doen' : 'bijgewerkt') + '</span></div>' +
       '<div class="deck-actions">' +
         '<button class="btn" data-srs-start="' + d.id + '" data-mode="type">Typen</button>' +
+        (st.weak ? '<button class="btn deck-weak" data-srs-weak="' + d.id + '">Slim herhalen (' + st.weak + ')</button>' : '') +
         '<button class="btn ghost deck-all" data-srs-all="' + d.id + '" data-mode="type">Alles</button>' +
+        '<button class="btn ghost deck-all" data-srs-share="' + d.id + '">Deel</button>' +
       '</div>' +
+      shareBox +
     '</article>';
   }).join('');
 
@@ -228,6 +261,15 @@ function studyRenderDecks(){
       '</div>' +
       '<p class="muted" style="font-size:11px;margin-top:12px">StudyGo heeft geen open API, dus importeren gaat via de tekst van je lijst. Komma is bewust geen scheidingsteken, zodat vertalingen met een komma heel blijven.</p>' +
     '</div>' +
+    '<div class="card" style="padding:18px">' +
+      '<div class="eyebrow">SET DELEN</div>' +
+      '<h3 style="margin:6px 0 6px">Set van een vriend laden</h3>' +
+      '<p style="font-size:12px">Vraag zijn deelcode, typ hem in en tik op Laden. Je krijgt een eigen kopie zonder zijn voortgang.</p>' +
+      '<div class="row" style="margin-top:12px">' +
+        '<input class="input" id="srsCode" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Code, bijvoorbeeld K7M2QX" value="' + srsEsc(srsPendingCode || '') + '">' +
+        '<button class="btn" id="srsRedeem">Laden</button>' +
+      '</div>' +
+    '</div>' +
     '<h3 class="section-title">Jouw lijsten</h3>' +
     '<div class="deck-grid">' +
       (decks || '<div class="empty">Nog geen lijsten. Plak er hierboven een.</div>') +
@@ -240,12 +282,29 @@ function studyStart(deckId, mode, all){
   if (!deck) return;
 
   const now = Date.now();
-  let queue = deck.cards.filter(function(c){ return all || (c.due || 0) <= now; });
-  if (!queue.length) queue = deck.cards.slice();
+  let queue;
+  if (mode === 'weak'){
+    queue = srsWeakCards(deck).slice().sort(function(a, b){
+      const la = a.lapses || 0, lb = b.lapses || 0;
+      if (lb !== la) return lb - la;
+      return (a.reps || 0) - (b.reps || 0);
+    });
+    if (!queue.length){
+      if (typeof notify === 'function') notify('Geen lastige kaarten meer, alles is bijgewerkt');
+      return;
+    }
+  } else {
+    queue = deck.cards.filter(function(c){ return all || (c.due || 0) <= now; });
+    if (!queue.length) queue = deck.cards.slice();
+    // slim herhalen: kaarten die je fout had staan vooraan
+    queue.sort(function(a, b){
+      return (srsWeak(b) ? 1 : 0) - (srsWeak(a) ? 1 : 0);
+    });
+  }
 
   srsSession = {
     deckId: deckId,
-    mode: 'type',
+    mode: mode === 'weak' ? 'weak' : 'type',
     queue: queue.map(function(c){ return c.id; }),
     right: 0,
     wrong: 0,
@@ -279,7 +338,7 @@ function studyNext(){
       '<div class="card" style="padding:28px;text-align:center">' +
         '<div class="eyebrow">SESSIE KLAAR</div>' +
         '<h2 style="margin:10px 0">' + r + ' goed \u00b7 ' + w + ' fout</h2>' +
-        '<p>' + pct + '% goed. Foute kaarten komen automatisch terug in je volgende ronde.</p>' +
+        '<p>' + pct + '% goed. ' + (m === 'weak' ? 'Slim herhalen klaar. Kaarten die je fout had komen nu vaker terug.' : 'Foute kaarten komen automatisch terug in je volgende ronde.') + '</p>' +
         '<div class="actions" style="justify-content:center">' +
           '<button class="btn" data-srs-back="1">Terug naar lijsten</button>' +
           '<button class="btn secondary" data-srs-start="' + id + '" data-mode="' + m + '">Nog een ronde</button>' +
@@ -297,7 +356,7 @@ function studyNext(){
   srsSession.kind = kind;
   srsSession.checked = false;
 
-  const modeLabel = 'Typen';
+  const modeLabel = srsSession.mode === 'weak' ? 'Slim herhalen' : 'Typen';
 
   let body = '';
   if (kind === 'type'){
@@ -337,7 +396,7 @@ function studyNext(){
             ((srsIsFounder() || srsRoleUnknown()) ? '<button class="btn" id="srsForce" hidden>Reken goed</button>' : '')) +
         '<button class="btn ghost" id="srsStop">Stoppen</button>' +
       '</div>' +
-      '<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">Goed betekent later terug. Fout komt over tien minuten weer langs.</p>' +
+      '<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">Goed betekent later terug. Fout komt over vijf minuten weer langs, en lastige kaarten staan bij Slim herhalen vooraan.</p>' +
     '</div>';
 
   const inp = document.getElementById('srsType');
@@ -362,7 +421,7 @@ function studyGrade(good){
     if (typeof achOnStudy === 'function'){ try { achOnStudy(); } catch(e){} }
   } else {
     srsSession.wrong += 1;
-    const back = Math.min(srsSession.queue.length, 3);
+    const back = Math.min(srsSession.queue.length, srsSession.mode === 'weak' ? 2 : 3);
     srsSession.queue.splice(back, 0, cardId);
   }
 
@@ -459,6 +518,116 @@ function srsSkip(){
   if (btn){ btn.disabled = false; btn.textContent = 'Verder'; }
 }
 
+function srsCodeGen(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+  return out;
+}
+
+function srsCopy(text, isLink){
+  const value = isLink ? (location.origin + location.pathname + '?study=' + text) : text;
+  function done(){ if (typeof notify === 'function') notify(isLink ? 'Link gekopieerd' : 'Code gekopieerd'); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(value).then(done).catch(function(){
+      if (typeof notify === 'function') notify('Kopieer handmatig: ' + value);
+    });
+  } else if (typeof notify === 'function'){
+    notify('Kopieer handmatig: ' + value);
+  }
+}
+
+async function srsShareDeck(deckId){
+  const list = srsDecks();
+  const deck = list.filter(function(d){ return d.id === deckId; })[0];
+  if (!deck) return;
+  if (deck.shareCode){
+    srsShare = { deckId: deckId, code: deck.shareCode };
+    studyRenderDecks();
+    return;
+  }
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser){
+    if (typeof notify === 'function') notify('Log in om een set te delen');
+    return;
+  }
+  const cards = (deck.cards || []).map(function(c){ return { q: c.q, a: c.a }; });
+  let lastErr = null;
+  for (let attempt = 0; attempt < 6; attempt++){
+    const code = srsCodeGen();
+    const row = {
+      code: code,
+      owner_id: currentUser.id,
+      owner_name: (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.username) || 'VYNE',
+      name: deck.name || 'Set',
+      cards: cards
+    };
+    const res = await supabaseClient.from('shared_decks').insert(row);
+    if (!res.error){
+      deck.shareCode = code;
+      srsSave(list);
+      srsShare = { deckId: deckId, code: code };
+      studyRenderDecks();
+      if (typeof notify === 'function') notify('Deelcode: ' + code);
+      return;
+    }
+    lastErr = res.error;
+    if (res.error.code !== '23505') break;
+  }
+  if (typeof notify === 'function') notify('Delen mislukt: ' + ((lastErr && lastErr.message) || 'probeer opnieuw'));
+}
+
+async function srsRedeemCode(){
+  const el = document.getElementById('srsCode');
+  const code = String(el ? el.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (code.length < 6){
+    if (typeof notify === 'function') notify('Vul een code van 6 tekens in');
+    return;
+  }
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser){
+    if (typeof notify === 'function') notify('Log in om een set te laden');
+    return;
+  }
+  const btn = document.getElementById('srsRedeem');
+  if (btn){ btn.disabled = true; btn.textContent = 'Laden...'; }
+  let res = { error: true };
+  try {
+    res = await supabaseClient.from('shared_decks').select('code,name,cards,owner_name').eq('code', code).maybeSingle();
+  } catch(e){
+    res = { error: e };
+  }
+  if (btn){ btn.disabled = false; btn.textContent = 'Laden'; }
+  if (res.error || !res.data){
+    if (typeof notify === 'function') notify('Code niet gevonden');
+    return;
+  }
+  const list = srsDecks();
+  const exists = list.filter(function(d){ return d.sharedCode === code; })[0];
+  if (exists){
+    if (typeof notify === 'function') notify('Deze set staat al in je lijst');
+    return;
+  }
+  const raw = Array.isArray(res.data.cards) ? res.data.cards : [];
+  const cards = raw.map(function(c){
+    return { id: srsUid(), q: String((c && c.q) || ''), a: String((c && c.a) || ''), ease: 2.5, ivl: 0, reps: 0, lapses: 0, due: Date.now() };
+  }).filter(function(c){ return c.q && c.a; });
+  if (!cards.length){
+    if (typeof notify === 'function') notify('Deze set is leeg');
+    return;
+  }
+  list.unshift({
+    id: srsUid(),
+    name: res.data.name || 'Gedeelde set',
+    cards: cards,
+    created: Date.now(),
+    sharedBy: res.data.owner_name || '',
+    sharedCode: code
+  });
+  srsSave(list);
+  srsShare = null;
+  studyRenderDecks();
+  if (typeof notify === 'function') notify(cards.length + ' kaarten geladen van ' + (res.data.owner_name || 'vriend'));
+}
+
 document.addEventListener('click', function(e){
   const t = e.target;
   if (!t || !t.dataset) return;
@@ -513,6 +682,11 @@ document.addEventListener('click', function(e){
     return;
   }
 
+  if (t.id === 'srsRedeem'){ srsRedeemCode(); return; }
+  if (t.dataset.srsWeak){ studyStart(t.dataset.srsWeak, 'weak', false); return; }
+  if (t.dataset.srsShare){ srsShareDeck(t.dataset.srsShare); return; }
+  if (t.dataset.srsCopy){ srsCopy(t.dataset.srsCopy, false); return; }
+  if (t.dataset.srsCopylink){ srsCopy(t.dataset.srsCopylink, true); return; }
   if (t.dataset.srsStart){ studyStart(t.dataset.srsStart, t.dataset.mode || 'mix', false); return; }
   if (t.dataset.srsAll){ studyStart(t.dataset.srsAll, t.dataset.mode || 'mix', true); return; }
   if (t.dataset.srsBack){ studyRenderDecks(); return; }
@@ -529,6 +703,7 @@ document.addEventListener('click', function(e){
 });
 
 document.addEventListener('keydown', function(e){
+  if (e.target && e.target.id === 'srsCode' && e.key === 'Enter'){ e.preventDefault(); srsRedeemCode(); return; }
   if (!srsSession) return;
 
   if (srsSession.kind === 'type'){
