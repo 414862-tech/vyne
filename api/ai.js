@@ -1,16 +1,40 @@
 // VYNE AI endpoint (Vercel serverless)
 // Key: GROQ_API_KEY (env) of de key uit tabel ai_keys van de ingelogde gebruiker.
 // Modellen: openai/gpt-oss-120b -> openai/gpt-oss-20b -> qwen/qwen3.8-27b -> gratis provider.
+// Body: { messages, context?, actions? }
+//   context: korte samenvatting van de VYNE-workspace van de gebruiker (rooster, taken, notities, lijsten, spaces, bestanden)
+//   actions: true laat VYNE ook voorstellen doen (taak, notitie, flashcards)
 
 const SUPA_URL = process.env.SUPABASE_URL || 'https://rfegnmyjbpptpxpevpie.supabase.co';
 const SUPA_ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_3oLNhN5CDn7hZ_6Tww3p6A_HkiJsRue';
 
-const SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
+const BASE_SYSTEM = 'Je bent VYNE, de assistent van deze gebruiker. Antwoord kort, direct en in het Nederlands, tenzij de gebruiker een andere taal gebruikt.';
 
-async function chatCompletion(url, key, model, clean, extra) {
+const ACTION_RULES = [
+  'Je mag ook acties voorstellen die VYNE daarna voor de gebruiker kan uitvoeren.',
+  'Antwoord dan ALTIJD met geldige JSON en verder niets, in precies deze vorm:',
+  '{"reply":"je antwoord aan de gebruiker","actions":[]}',
+  'Toegestane acties (alleen deze drie types):',
+  '- {"type":"task","text":"korte taaktekst"}',
+  '- {"type":"note","title":"titel","body":"volledige inhoud van de notitie"}',
+  '- {"type":"flashcards","title":"naam van de lijst","cards":[{"q":"vraag","a":"kort antwoord"}]}',
+  'Regels: maximaal 6 acties per antwoord, flashcards maximaal 15 kaarten, korte antwoorden op de kaarten.',
+  'Doe alleen een voorstel als de gebruiker iets wil toevoegen, plannen of maken, of als het duidelijk nuttig is. Anders is actions een lege array.',
+  'Zet in reply gewoon je tekst. Zet nooit JSON of actienamen in reply. Gebruik de context hierboven als bron en verzin niets bij.'
+].join('\n');
+
+function buildSystem(context, withActions) {
+  let s = BASE_SYSTEM;
+  const ctx = typeof context === 'string' ? context.trim() : '';
+  if (ctx) s += '\n\nContext uit de VYNE-workspace van deze gebruiker. Gebruik dit als het relevant is:\n' + ctx.slice(0, 4000);
+  if (withActions) s += '\n\n' + ACTION_RULES;
+  return s;
+}
+
+async function chatCompletion(url, key, model, clean, extra, sys) {
   const body = Object.assign({
     model: model,
-    messages: [{ role: 'system', content: SYSTEM }, ...clean],
+    messages: [{ role: 'system', content: sys || BASE_SYSTEM }, ...clean],
     max_tokens: 1024,
     temperature: 0.6
   }, extra || {});
@@ -31,12 +55,12 @@ async function chatCompletion(url, key, model, clean, extra) {
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
 
-async function askGroq(key, clean) {
+async function askGroq(key, clean, maxTokens, sys) {
   const models = process.env.GROQ_MODEL ? [process.env.GROQ_MODEL] : GROQ_MODELS;
   let lastErr = null;
   for (const model of models) {
     try {
-      const out = await chatCompletion(GROQ_URL, key, model, clean, { reasoning_effort: 'low', max_tokens: 1024 });
+      const out = await chatCompletion(GROQ_URL, key, model, clean, { reasoning_effort: 'low', max_tokens: maxTokens || 1024 }, sys);
       if (out) return out;
       lastErr = new Error('leeg antwoord van ' + model);
     } catch (e) {
@@ -46,23 +70,25 @@ async function askGroq(key, clean) {
   throw lastErr || new Error('Geen Groq-model beschikbaar');
 }
 
-function askOpenAI(key, clean) {
+function askOpenAI(key, clean, maxTokens, sys) {
   return chatCompletion(
     'https://api.openai.com/v1/chat/completions',
     key,
     process.env.AI_MODEL || 'gpt-4o-mini',
-    clean
+    clean,
+    { max_tokens: maxTokens || 1024 },
+    sys
   );
 }
 
-async function askFree(clean) {
+async function askFree(clean, sys, maxTokens) {
   const r = await fetch('https://text.pollinations.ai/openai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: 'openai',
-      messages: [{ role: 'system', content: SYSTEM }, ...clean],
-      max_tokens: 800,
+      messages: [{ role: 'system', content: sys || BASE_SYSTEM }, ...clean],
+      max_tokens: maxTokens || 800,
       private: true
     })
   });
@@ -116,6 +142,41 @@ async function sharedGroqKey(token) {
   }
 }
 
+function parseJSONReply(raw) {
+  let s = String(raw || '').trim();
+  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+  const a = s.indexOf('{');
+  const b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try {
+    const o = JSON.parse(s.slice(a, b + 1));
+    return o && typeof o === 'object' ? o : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function normalizeActions(parsed) {
+  const out = [];
+  const list = parsed && Array.isArray(parsed.actions) ? parsed.actions : [];
+  for (const a of list) {
+    if (!a || typeof a !== 'object') continue;
+    if (a.type === 'task' && a.text) {
+      out.push({ type: 'task', text: String(a.text).trim().slice(0, 160) });
+    } else if (a.type === 'note' && (a.title || a.body)) {
+      out.push({ type: 'note', title: String(a.title || 'Notitie').trim().slice(0, 80), body: String(a.body || '').slice(0, 4000) });
+    } else if (a.type === 'flashcards' && Array.isArray(a.cards)) {
+      const cards = a.cards
+        .filter(c => c && c.q && c.a)
+        .slice(0, 15)
+        .map(c => ({ q: String(c.q).trim().slice(0, 300), a: String(c.a).trim().slice(0, 300) }));
+      if (cards.length) out.push({ type: 'flashcards', title: String(a.title || 'AI-lijst').trim().slice(0, 60), cards });
+    }
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Use POST' });
@@ -142,6 +203,11 @@ module.exports = async (req, res) => {
     return;
   }
 
+  const withActions = !!(req.body && req.body.actions);
+  const context = req.body && typeof req.body.context === 'string' ? req.body.context : '';
+  const sys = buildSystem(context, withActions);
+  const maxTokens = withActions ? 1800 : 1024;
+
   const clean = messages.slice(-12).map(m => ({
     role: m.role === 'assistant' ? 'assistant' : 'user',
     content: String(m.content || '').slice(0, 4000)
@@ -153,16 +219,27 @@ module.exports = async (req, res) => {
   const openaiKey = process.env.OPENAI_API_KEY || '';
 
   const chain = [];
-  if (groqKey) chain.push(['groq', () => askGroq(groqKey, clean)]);
-  if (openaiKey) chain.push(['openai', () => askOpenAI(openaiKey, clean)]);
-  chain.push(['free', () => askFree(clean)]);
+  if (groqKey) chain.push(['groq', () => askGroq(groqKey, clean, maxTokens, sys)]);
+  if (openaiKey) chain.push(['openai', () => askOpenAI(openaiKey, clean, maxTokens, sys)]);
+  chain.push(['free', () => askFree(clean, sys, maxTokens)]);
 
   const errors = [];
   for (const item of chain) {
     try {
       const reply = await item[1]();
       if (reply) {
-        res.status(200).json({ reply: reply, provider: item[0] });
+        const out = { reply: reply, provider: item[0] };
+        if (withActions) {
+          const parsed = parseJSONReply(reply);
+          if (parsed) {
+            out.actions = normalizeActions(parsed);
+            const text = typeof parsed.reply === 'string' ? parsed.reply.trim() : '';
+            out.reply = text || (out.actions.length ? 'Ik heb een voorstel voor je klaargezet.' : reply);
+          } else {
+            out.actions = [];
+          }
+        }
+        res.status(200).json(out);
         return;
       }
       errors.push(item[0] + ': leeg antwoord');
