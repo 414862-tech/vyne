@@ -55,15 +55,41 @@ function aiUpdateConv(id, fn){
   aiSaveConvs(c);
 }
 
+function aiValidDate(s){
+  s = String(s || '').trim().slice(0, 10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = new Date(s + 'T12:00:00');
+  if(isNaN(d.getTime())) return '';
+  return s;
+}
+function aiIsoOf(dt){
+  const p = n => String(n).padStart(2, '0');
+  return dt.getFullYear() + '-' + p(dt.getMonth()+1) + '-' + p(dt.getDate());
+}
+function aiDueLabel(s){
+  try{
+    if(!s) return '';
+    const d = new Date(s + 'T12:00:00');
+    const now = new Date();
+    const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((a - b) / 86400000);
+    if(diff === 0) return 'vandaag';
+    if(diff === 1) return 'morgen';
+    if(diff === 2) return 'overmorgen';
+    if(diff === -1) return 'gisteren';
+    return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  }catch(e){ return String(s); }
+}
 function aiActTitle(a){
-  if(a.type === 'task') return 'Taak: ' + String(a.text || '').slice(0, 70);
+  if(a.type === 'task') return 'Taak: ' + String(a.text || '').slice(0, 70) + (a.due ? ' · ' + aiDueLabel(a.due) : '');
   if(a.type === 'note') return 'Notitie: ' + String(a.title || 'Notitie').slice(0, 60);
   if(a.type === 'flashcards') return 'Flashcards: ' + String(a.title || 'Lijst').slice(0, 50) + ' (' + ((a.cards || []).length) + ' kaarten)';
   return 'Actie';
 }
 
 function aiActHint(a){
-  if(a.type === 'task') return 'Komt in je takenlijst';
+  if(a.type === 'task') return a.due ? 'In je takenlijst met datum ' + aiDueLabel(a.due) : 'Komt in je takenlijst';
   if(a.type === 'note') return String(a.body || '').replace(/\s+/g, ' ').slice(0, 80);
   if(a.type === 'flashcards') return (a.cards || []).slice(0, 3).map(c => c.q).join(' · ').slice(0, 80);
   return '';
@@ -420,7 +446,10 @@ function aiVyneContext(){
   const out = [];
   try{
     const d = new Date();
-    out.push('Vandaag is ' + d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) + '.');
+    const pad2 = n => String(n).padStart(2, '0');
+    const isoOf = dt => dt.getFullYear() + '-' + pad2(dt.getMonth()+1) + '-' + pad2(dt.getDate());
+    const tm = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    out.push('Vandaag is ' + d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' (' + isoOf(d) + '). Morgen is ' + tm.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' (' + isoOf(tm) + ').');
     if(typeof agendaToday === 'function' && typeof agendaGet === 'function'){
       const day = agendaToday();
       const lessons = (agendaGet() || {})[day] || [];
@@ -431,7 +460,7 @@ function aiVyneContext(){
   try{
     const all = saved('tasks', []) || [];
     const open = all.filter(t => !t.done);
-    out.push('Open taken (' + open.length + '): ' + (open.length ? open.slice(0, 10).map(t => '- ' + String(t.text).slice(0, 80)).join(' ') : 'geen'));
+    out.push('Open taken (' + open.length + '): ' + (open.length ? open.slice(0, 10).map(t => '- ' + String(t.text).slice(0, 80) + (t.due ? ' [datum ' + t.due + ']' : '')).join(' ') : 'geen'));
   }catch(e){}
   try{
     const all = saved('notes', []) || [];
@@ -457,9 +486,19 @@ function aiRunAction(a){
   try{
     if(a.type === 'task'){
       const list = saved('tasks', []) || [];
-      list.push({ text: String(a.text || '').slice(0, 160), done: false });
+      let due = aiValidDate(a.due);
+      if(!due){
+        const low = String(a.text || '').toLowerCase();
+        const now = new Date();
+        if(/\bovermorgen\b/.test(low)) due = aiIsoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2));
+        else if(/\bmorgen\b/.test(low)) due = aiIsoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+        else if(/\bvandaag\b/.test(low)) due = aiIsoOf(now);
+      }
+      const item = { text: String(a.text || '').slice(0, 160), done: false };
+      if(due) item.due = due;
+      list.push(item);
       store('tasks', list);
-      notify('Taak toegevoegd');
+      notify(due ? 'Taak toegevoegd voor ' + aiDueLabel(due) : 'Taak toegevoegd');
       return true;
     }
     if(a.type === 'note'){
@@ -500,6 +539,7 @@ const AI_CHIPS = [
   'Wat heb ik vandaag?',
   'Wat staat er op mijn takenlijst?',
   'Maak taken van mijn open punten',
+  'Zet morgen een taak: toets Frans',
   'Vat mijn notities samen',
   'Maak flashcards van mijn laatste notitie'
 ];
