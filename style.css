@@ -2032,3 +2032,43 @@ footer span{color:#76e3c0 !important}
 @media(max-width:390px){
   .cap-word{display:none !important}
 }
+
+
+/* CAPSULE FIX v38 — Uitloggen onder de pill-topbar */
+#vyneLogout{
+  position:fixed !important;
+  top:92px !important;
+  right:max(22px, calc((100vw - 980px) / 2 + 10px)) !important;
+  z-index:45 !important;
+  padding:9px 16px !important;
+  background:rgba(12,26,42,.86) !important;
+  background-image:none !important;
+  border:1px solid rgba(118,227,192,.18) !important;
+  border-radius:999px !important;
+  color:#b7d2e4 !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:10.5px !important;
+  font-weight:600 !important;
+  letter-spacing:.2px !important;
+  line-height:1 !important;
+  box-shadow:0 10px 26px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.05) !important;
+  -webkit-backdrop-filter:blur(12px) !important;
+  backdrop-filter:blur(12px) !important;
+  cursor:pointer !important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease !important;
+}
+#vyneLogout:hover{
+  background:rgba(118,227,192,.13) !important;
+  border-color:rgba(118,227,192,.42) !important;
+  color:#b7f7e3 !important;
+  transform:translateY(-1px) !important;
+}
+#vyneLogout:active{transform:translateY(1px) !important}
+@media(max-width:700px){
+  #vyneLogout{
+    top:74px !important;
+    right:10px !important;
+    padding:8px 14px !important;
+    font-size:10px !important;
+  }
+}
