@@ -24,17 +24,11 @@
     return 'slecht';
   }
 
-  function keeperLane(rnd, targetCol){
+  function keeperLane(rnd){
     const v = typeof rnd === 'function' ? rnd() : Math.random();
-    if (targetCol === 1) {
-      // centraal schot: keeper blijft vaker staan of springt op, maar duikt ook vaak genoeg
-      if (v < 0.46) return 0;
-      if (v < 0.73) return -1;
-      return 1;
-    }
-    // schot in de hoek: keeper duikt bijna altijd naar een kant
-    if (v < 0.46) return -1;
-    if (v < 0.54) return 0;
+    // eerlijke kans: 1/3 links, 1/3 midden, 1/3 rechts
+    if (v < 1 / 3) return -1;
+    if (v < 2 / 3) return 0;
     return 1;
   }
 
@@ -43,7 +37,7 @@
     const grade = timingGrade(pos);
     let effCol = target.col;
     if (grade !== 'slecht' && grade === 'matig' && target.col !== 1) effCol = 1; // bal krult naar binnen
-    const lane = keeperLane(rnd, effCol);
+    const lane = keeperLane(rnd);
     let result;
     if (grade === 'slecht') {
       result = 'wide';
