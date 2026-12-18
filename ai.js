@@ -1,5 +1,5 @@
 /* ============================================================
-   VYNE AI â chat via je eigen serverfunctie (/api/ai)
+   VYNE AI — chat via je eigen serverfunctie (/api/ai)
    Meerdere gesprekken, bestanden meesturen en een zwevende widget.
    ============================================================ */
 
@@ -85,7 +85,7 @@ function aiActsHTML(actions, mi){
 
 function aiBubble(m, mi){
   const mine = m.role === 'user';
-  const bubble = '<div style="background:' + (mine ? '#1d4a41' : '#14283b') + ';border:1px solid #294158;border-radius:12px;padding:10px 13px;white-space:pre-wrap">' + aiEsc(m.content) + '</div>';
+  const bubble = '<div class="ai-bubble ' + (mine ? 'mine' : 'theirs') + '">' + aiEsc(m.content) + '</div>';
   if(mine) return '<div style="align-self:flex-end;max-width:88%">' + bubble + '</div>';
   return '<div style="align-self:flex-start;max-width:88%">' + bubble + aiActsHTML(m.actions, mi) + '</div>';
 }
@@ -126,7 +126,7 @@ function renderAI(){
                 <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${aiEsc(c.title || 'Chat')}</strong>
                 <small>${c.messages.length} berichten</small>
               </div>
-              <button class="btn ghost" style="padding:4px 8px" data-ai-del="${aiEsc(c.id)}">â</button>
+              <button class="btn ghost" style="padding:4px 8px" data-ai-del="${aiEsc(c.id)}">✕</button>
             </div>`).join('') : '<div class="empty">Nog geen gesprekken.</div>'}
         </div>
       </div>
@@ -137,7 +137,7 @@ function renderAI(){
         <div id="aiAttachChip" class="muted" style="display:none;font-size:12px;margin-bottom:8px"></div>
 
         <div class="row">
-          <button class="btn secondary" id="aiAttachBtn" style="flex:0 0 auto" title="Bestand meesturen">ð</button>
+          <button class="btn secondary" id="aiAttachBtn" style="flex:0 0 auto" title="Bestand meesturen">📎</button>
           <input type="file" id="aiFile" accept=".txt,.md,.csv,.json,.log,.html,.css,.js" style="display:none">
           <input class="input" id="aiInput" placeholder="Typ je vraag...">
           <button class="btn" id="aiSend" style="flex:0 0 auto">Stuur</button>
@@ -160,7 +160,7 @@ function aiSetPending(file){
   aiPendingFile = file;
   const chip = document.getElementById('aiAttachChip');
   if(!chip) return;
-  if(file){ chip.style.display = 'block'; chip.textContent = 'ð ' + file.name + ' (' + Math.ceil(file.content.length / 1000) + 'k tekens)'; }
+  if(file){ chip.style.display = 'block'; chip.textContent = '📎 ' + file.name + ' (' + Math.ceil(file.content.length / 1000) + 'k tekens)'; }
   else { chip.style.display = 'none'; chip.textContent = ''; }
 }
 
@@ -240,7 +240,7 @@ async function aiSendText(raw){
     if(list && document.getElementById('aiLog')){
       /* titel in de lijst bijwerken zonder de invoer te verstoren */
       const convs = aiConvs();
-      list.innerHTML = convs.map(c => '<div class="feature-row" style="cursor:pointer;padding:8px 0" data-ai-open="' + aiEsc(c.id) + '"><div style="min-width:0;flex:1"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + aiEsc(c.title || 'Chat') + '</strong><small>' + c.messages.length + ' berichten</small></div><button class="btn ghost" style="padding:4px 8px" data-ai-del="' + aiEsc(c.id) + '">â</button></div>').join('');
+      list.innerHTML = convs.map(c => '<div class="feature-row" style="cursor:pointer;padding:8px 0" data-ai-open="' + aiEsc(c.id) + '"><div style="min-width:0;flex:1"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + aiEsc(c.title || 'Chat') + '</strong><small>' + c.messages.length + ' berichten</small></div><button class="btn ghost" style="padding:4px 8px" data-ai-del="' + aiEsc(c.id) + '">✕</button></div>').join('');
     }
   }
   return reply;
@@ -264,13 +264,13 @@ function aiSendFrom(inputId){
 function aiBuildWidget(){
   if(document.getElementById('aiFab')) return;
   const style = document.createElement('style');
-  style.textContent = '#aiFab{position:fixed;right:18px;bottom:78px;width:52px;height:52px;border-radius:50%;background:#76e3c0;color:#08111f;font-weight:800;font-size:22px;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.45);border:none}#aiFab:hover{transform:scale(1.05)}#aiPanel{position:fixed;right:18px;bottom:140px;width:min(360px,calc(100vw - 24px));height:min(460px,70vh);background:#0d1929;border:1px solid #1d3046;border-radius:16px;display:none;flex-direction:column;z-index:61;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden}#aiPanel.open{display:flex}#aiPanelHead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #1d3046;font-weight:700}#aiWidgetLog{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px;overflow:auto}#aiPanelFoot{padding:10px;border-top:1px solid #1d3046}@media(max-width:620px){#aiFab{bottom:144px}}';
+  style.textContent = "#aiFab{position:fixed;right:18px;bottom:82px;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 40%,rgba(0,0,0,.12)),linear-gradient(160deg,#8ff2d4,#3fbf9d);color:#042018;font-weight:800;font-size:24px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:70;box-shadow:0 14px 34px rgba(60,200,170,.35),0 4px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 6px rgba(0,0,0,.2);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}\n#aiFab:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 20px 42px rgba(60,200,170,.45),inset 0 1px 0 rgba(255,255,255,.8)}\n#aiFab:active{transform:translateY(1px) scale(.96)}\n#aiPanel{position:fixed;right:18px;bottom:150px;width:min(380px,calc(100vw - 24px));height:min(520px,68vh);background-color:rgba(9,22,38,.60);background-image:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%,rgba(255,255,255,.05));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.15);border-radius:24px;display:none;flex-direction:column;z-index:71;box-shadow:0 34px 90px rgba(0,0,0,.60),0 0 0 1px rgba(118,227,192,.06),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.05);overflow:hidden;transform-origin:bottom right}\n#aiPanel.open{display:flex;animation:aiPanelIn .24s cubic-bezier(.2,.8,.2,1)}\n@keyframes aiPanelIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}\n#aiPanelHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.09);font-weight:700;font-family:'Space Grotesk','DM Sans',sans-serif;letter-spacing:.6px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.01));text-shadow:0 0 18px rgba(118,227,192,.3)}\n#aiPanelHead span:before{content:\"\";display:inline-block;width:8px;height:8px;border-radius:50%;background:#76e3c0;box-shadow:0 0 12px #76e3c0;margin-right:9px}\n#aiPanelClose{padding:4px 10px!important;border-radius:10px!important}\n#aiWidgetLog{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto}\n#aiWidgetLog .empty{border-radius:14px!important;padding:18px!important}\n#aiPanelFoot{padding:12px;border-top:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}\n#aiPanelFoot .row{gap:8px}\n#aiPanelFoot .input{padding:11px 13px!important;border-radius:13px!important}\n#aiPanelFoot .btn{padding:11px 16px!important;border-radius:13px!important}\n.ai-bubble{padding:11px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.5;font-size:13.5px;box-shadow:0 8px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.11)}\n.ai-bubble.mine{background:linear-gradient(150deg,rgba(118,227,192,.26),rgba(118,227,192,.08));border-color:rgba(118,227,192,.32);color:#f2fffb}\n.ai-bubble.theirs{background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.03));color:#e8f4fb}\n@media(max-width:620px){#aiFab{bottom:146px;right:16px}#aiPanel{right:12px;bottom:212px;height:min(480px,60vh);width:calc(100vw - 24px)}}";
   document.head.appendChild(style);
 
   const wrap = document.createElement('div');
-  wrap.innerHTML = '<button id="aiFab" title="VYNE AI">â³</button>' +
+  wrap.innerHTML = '<button id="aiFab" title="VYNE AI">✦</button>' +
     '<div id="aiPanel">' +
-      '<div id="aiPanelHead"><span>VYNE AI</span><button class="btn ghost" id="aiPanelClose" style="padding:4px 10px">â</button></div>' +
+      '<div id="aiPanelHead"><span>VYNE AI</span><button class="btn ghost" id="aiPanelClose" style="padding:4px 10px">✕</button></div>' +
       '<div id="aiWidgetLog"></div>' +
       '<div id="aiPanelFoot"><div class="row"><input class="input" id="aiWidgetInput" placeholder="Vraag iets..."><button class="btn" id="aiWidgetSend" style="flex:0 0 auto">Stuur</button></div></div>' +
     '</div>';
