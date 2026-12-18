@@ -1,5 +1,5 @@
 /* ============================================================
-   VYNE AI — chat via je eigen serverfunctie (/api/ai)
+   VYNE AI â chat via je eigen serverfunctie (/api/ai)
    Meerdere gesprekken, bestanden meesturen en een zwevende widget.
    ============================================================ */
 
@@ -55,14 +55,44 @@ function aiUpdateConv(id, fn){
   aiSaveConvs(c);
 }
 
-function aiBubble(m){
+function aiActTitle(a){
+  if(a.type === 'task') return 'Taak: ' + String(a.text || '').slice(0, 70);
+  if(a.type === 'note') return 'Notitie: ' + String(a.title || 'Notitie').slice(0, 60);
+  if(a.type === 'flashcards') return 'Flashcards: ' + String(a.title || 'Lijst').slice(0, 50) + ' (' + ((a.cards || []).length) + ' kaarten)';
+  return 'Actie';
+}
+
+function aiActHint(a){
+  if(a.type === 'task') return 'Komt in je takenlijst';
+  if(a.type === 'note') return String(a.body || '').replace(/\s+/g, ' ').slice(0, 80);
+  if(a.type === 'flashcards') return (a.cards || []).slice(0, 3).map(c => c.q).join(' · ').slice(0, 80);
+  return '';
+}
+
+function aiActsHTML(actions, mi){
+  if(!Array.isArray(actions) || !actions.length) return '';
+  return '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' +
+    '<div style="font-size:10px;letter-spacing:1px;color:#76e3c0;font-weight:700">VOORSTEL VAN VYNE</div>' +
+    actions.map((a, j) => {
+      const done = a.done === true;
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d1e2e;border:1px solid #22394f;border-radius:10px;padding:8px 10px">' +
+        '<div style="min-width:0"><strong style="display:block;font-size:13px">' + aiEsc(aiActTitle(a)) + '</strong><small class="muted" style="font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + aiEsc(aiActHint(a)) + '</small></div>' +
+        (done ? '<span class="pill" style="font-size:11px;white-space:nowrap">Toegevoegd</span>'
+              : '<button class="btn" style="padding:6px 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" data-ai-act="' + j + '" data-ai-mi="' + mi + '">Voeg toe</button>') +
+      '</div>';
+    }).join('') + '</div>';
+}
+
+function aiBubble(m, mi){
   const mine = m.role === 'user';
-  return '<div style="align-self:' + (mine ? 'flex-end' : 'flex-start') + ';max-width:88%;background:' + (mine ? '#1d4a41' : '#14283b') + ';border:1px solid #294158;border-radius:12px;padding:10px 13px;white-space:pre-wrap">' + aiEsc(m.content) + '</div>';
+  const bubble = '<div style="background:' + (mine ? '#1d4a41' : '#14283b') + ';border:1px solid #294158;border-radius:12px;padding:10px 13px;white-space:pre-wrap">' + aiEsc(m.content) + '</div>';
+  if(mine) return '<div style="align-self:flex-end;max-width:88%">' + bubble + '</div>';
+  return '<div style="align-self:flex-start;max-width:88%">' + bubble + aiActsHTML(m.actions, mi) + '</div>';
 }
 
 function aiLogHTML(conv){
   if(!conv.messages.length) return '<div class="empty">Vraag maar iets.</div>';
-  return conv.messages.map(aiBubble).join('');
+  return conv.messages.map((m, i) => aiBubble(m, i)).join('');
 }
 
 function aiRenderLogs(){
@@ -96,7 +126,7 @@ function renderAI(){
                 <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${aiEsc(c.title || 'Chat')}</strong>
                 <small>${c.messages.length} berichten</small>
               </div>
-              <button class="btn ghost" style="padding:4px 8px" data-ai-del="${aiEsc(c.id)}">✕</button>
+              <button class="btn ghost" style="padding:4px 8px" data-ai-del="${aiEsc(c.id)}">â</button>
             </div>`).join('') : '<div class="empty">Nog geen gesprekken.</div>'}
         </div>
       </div>
@@ -107,7 +137,7 @@ function renderAI(){
         <div id="aiAttachChip" class="muted" style="display:none;font-size:12px;margin-bottom:8px"></div>
 
         <div class="row">
-          <button class="btn secondary" id="aiAttachBtn" style="flex:0 0 auto" title="Bestand meesturen">📎</button>
+          <button class="btn secondary" id="aiAttachBtn" style="flex:0 0 auto" title="Bestand meesturen">ð</button>
           <input type="file" id="aiFile" accept=".txt,.md,.csv,.json,.log,.html,.css,.js" style="display:none">
           <input class="input" id="aiInput" placeholder="Typ je vraag...">
           <button class="btn" id="aiSend" style="flex:0 0 auto">Stuur</button>
@@ -119,6 +149,7 @@ function renderAI(){
       </div>
     </div>`
   );
+  aiMountSuggestions();
 }
 
 /* ---------- versturen ---------- */
@@ -129,7 +160,7 @@ function aiSetPending(file){
   aiPendingFile = file;
   const chip = document.getElementById('aiAttachChip');
   if(!chip) return;
-  if(file){ chip.style.display = 'block'; chip.textContent = '📎 ' + file.name + ' (' + Math.ceil(file.content.length / 1000) + 'k tekens)'; }
+  if(file){ chip.style.display = 'block'; chip.textContent = 'ð ' + file.name + ' (' + Math.ceil(file.content.length / 1000) + 'k tekens)'; }
   else { chip.style.display = 'none'; chip.textContent = ''; }
 }
 
@@ -154,7 +185,9 @@ async function aiRequest(messages){
       ...(token ? { Authorization: 'Bearer ' + token } : {})
     },
     body: JSON.stringify({
-      messages: messages.slice(-12).map(m => ({ role: m.role, content: m.content }))
+      messages: messages.slice(-12).map(m => ({ role: m.role, content: m.content })),
+      context: aiVyneContext(),
+      actions: true
     })
   });
   if(!res.ok){
@@ -162,7 +195,7 @@ async function aiRequest(messages){
     throw new Error(info.error || ('server gaf ' + res.status));
   }
   const out = await res.json();
-  return out.reply || 'Geen antwoord.';
+  return { reply: out.reply || 'Geen antwoord.', actions: Array.isArray(out.actions) ? out.actions : [] };
 }
 
 async function aiSendText(raw){
@@ -190,22 +223,24 @@ async function aiSendText(raw){
     log.scrollTop = log.scrollHeight;
   }
 
-  let reply;
+  let reply, acts = [];
   try{
     const history = (aiConvs().find(x => x.id === id)?.messages || []);
-    reply = await aiRequest(history);
+    const out = await aiRequest(history);
+    reply = out.reply;
+    acts = out.actions;
   }catch(err){
     reply = 'AI niet bereikbaar: ' + err.message;
   }
 
-  aiUpdateConv(id, c => { c.messages.push({ role: 'assistant', content: reply }); c.at = Date.now(); });
+  aiUpdateConv(id, c => { c.messages.push({ role: 'assistant', content: reply, actions: acts }); c.at = Date.now(); });
   aiRenderLogs();
   if(typeof render === 'function' && location.hash.replace('#','') === 'ai'){
     const list = document.getElementById('aiConvList');
     if(list && document.getElementById('aiLog')){
       /* titel in de lijst bijwerken zonder de invoer te verstoren */
       const convs = aiConvs();
-      list.innerHTML = convs.map(c => '<div class="feature-row" style="cursor:pointer;padding:8px 0" data-ai-open="' + aiEsc(c.id) + '"><div style="min-width:0;flex:1"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + aiEsc(c.title || 'Chat') + '</strong><small>' + c.messages.length + ' berichten</small></div><button class="btn ghost" style="padding:4px 8px" data-ai-del="' + aiEsc(c.id) + '">✕</button></div>').join('');
+      list.innerHTML = convs.map(c => '<div class="feature-row" style="cursor:pointer;padding:8px 0" data-ai-open="' + aiEsc(c.id) + '"><div style="min-width:0;flex:1"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + aiEsc(c.title || 'Chat') + '</strong><small>' + c.messages.length + ' berichten</small></div><button class="btn ghost" style="padding:4px 8px" data-ai-del="' + aiEsc(c.id) + '">â</button></div>').join('');
     }
   }
   return reply;
@@ -233,9 +268,9 @@ function aiBuildWidget(){
   document.head.appendChild(style);
 
   const wrap = document.createElement('div');
-  wrap.innerHTML = '<button id="aiFab" title="VYNE AI">✳</button>' +
+  wrap.innerHTML = '<button id="aiFab" title="VYNE AI">â³</button>' +
     '<div id="aiPanel">' +
-      '<div id="aiPanelHead"><span>VYNE AI</span><button class="btn ghost" id="aiPanelClose" style="padding:4px 10px">✕</button></div>' +
+      '<div id="aiPanelHead"><span>VYNE AI</span><button class="btn ghost" id="aiPanelClose" style="padding:4px 10px">â</button></div>' +
       '<div id="aiWidgetLog"></div>' +
       '<div id="aiPanelFoot"><div class="row"><input class="input" id="aiWidgetInput" placeholder="Vraag iets..."><button class="btn" id="aiWidgetSend" style="flex:0 0 auto">Stuur</button></div></div>' +
     '</div>';
@@ -378,3 +413,124 @@ function renderVoice(){
 }
 
 aiBuildWidget();
+
+/* ---------- slimme acties: context, voorstellen en toepassen ---------- */
+
+function aiVyneContext(){
+  const out = [];
+  try{
+    const d = new Date();
+    out.push('Vandaag is ' + d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) + '.');
+    if(typeof agendaToday === 'function' && typeof agendaGet === 'function'){
+      const day = agendaToday();
+      const lessons = (agendaGet() || {})[day] || [];
+      const lbl = (typeof AGENDA_LABEL !== 'undefined' && AGENDA_LABEL[day]) || day;
+      out.push('Rooster ' + lbl + ': ' + (lessons.length ? lessons.map(l => (l.start || '') + (l.end ? '-' + l.end : '') + ' ' + l.subject + (l.room ? ' (' + l.room + ')' : '')).join('; ') : 'geen lessen'));
+    }
+  }catch(e){}
+  try{
+    const all = saved('tasks', []) || [];
+    const open = all.filter(t => !t.done);
+    out.push('Open taken (' + open.length + '): ' + (open.length ? open.slice(0, 10).map(t => '- ' + String(t.text).slice(0, 80)).join(' ') : 'geen'));
+  }catch(e){}
+  try{
+    const all = saved('notes', []) || [];
+    const notes = all.slice(0, 6);
+    out.push('Notities (' + all.length + ', nieuwste eerst): ' + (notes.length ? notes.map((n, i) => '[' + i + '] ' + String(n.title || 'Geen titel').slice(0, 60) + ': ' + String(n.body || '').replace(/\s+/g, ' ').slice(0, i === 0 ? 700 : 110)).join(' | ') : 'geen'));
+  }catch(e){}
+  try{
+    const decks = (saved('study_decks', []) || []).slice(0, 8);
+    out.push('Studielijsten: ' + (decks.length ? decks.map(d => String(d.name || 'Lijst') + ' (' + ((d.cards || []).length) + ' kaarten)').join(', ') : 'geen'));
+  }catch(e){}
+  try{
+    const spaces = (saved('spaces', []) || []).slice(0, 8);
+    out.push('Spaces: ' + (spaces.length ? spaces.map(s => String(s.name || 'Space') + (s.desc ? ' (' + String(s.desc).slice(0, 40) + ')' : '')).join(', ') : 'geen'));
+  }catch(e){}
+  try{
+    const files = (saved('files', []) || []).slice(0, 12);
+    out.push('Bestanden: ' + (files.length ? files.map(f => String(f.name || '').slice(0, 50)).join(', ') : 'geen'));
+  }catch(e){}
+  return out.join('\n').slice(0, 3500);
+}
+
+function aiRunAction(a){
+  try{
+    if(a.type === 'task'){
+      const list = saved('tasks', []) || [];
+      list.push({ text: String(a.text || '').slice(0, 160), done: false });
+      store('tasks', list);
+      notify('Taak toegevoegd');
+      return true;
+    }
+    if(a.type === 'note'){
+      const list = saved('notes', []) || [];
+      list.unshift({ title: String(a.title || 'AI-notitie').slice(0, 80), body: String(a.body || '').slice(0, 4000) });
+      store('notes', list);
+      notify('Notitie toegevoegd');
+      return true;
+    }
+    if(a.type === 'flashcards'){
+      const cards = (a.cards || []).filter(c => c && c.q && c.a).slice(0, 15).map(c => ({ id: Math.random().toString(36).slice(2, 9), q: String(c.q), a: String(c.a), ease: 2.5, ivl: 0, reps: 0, lapses: 0, due: Date.now() }));
+      if(!cards.length) return false;
+      const decks = saved('study_decks', []) || [];
+      decks.unshift({ id: Math.random().toString(36).slice(2, 9), name: String(a.title || 'AI-lijst').slice(0, 60), cards: cards, created: Date.now() });
+      store('study_decks', decks);
+      notify('Lijst met ' + cards.length + ' kaarten toegevoegd');
+      return true;
+    }
+  }catch(e){ notify('Toevoegen mislukt'); }
+  return false;
+}
+
+function aiApplyAction(mi, aj){
+  const conv = aiActiveConv();
+  const m = conv.messages[mi];
+  if(!m || !Array.isArray(m.actions) || !m.actions[aj]) return;
+  const a = m.actions[aj];
+  if(a.done) return;
+  if(!aiRunAction(a)) return;
+  aiUpdateConv(conv.id, c => {
+    if(c.messages[mi] && c.messages[mi].actions && c.messages[mi].actions[aj]) c.messages[mi].actions[aj].done = true;
+    c.at = Date.now();
+  });
+  aiRenderLogs();
+}
+
+const AI_CHIPS = [
+  'Wat heb ik vandaag?',
+  'Wat staat er op mijn takenlijst?',
+  'Maak taken van mijn open punten',
+  'Vat mijn notities samen',
+  'Maak flashcards van mijn laatste notitie'
+];
+
+function aiMountSuggestions(){
+  try{
+    const inp = document.getElementById('aiInput');
+    if(inp && inp.parentElement && !document.getElementById('aiChips')){
+      inp.parentElement.insertAdjacentHTML('beforebegin', '<div id="aiChips" class="actions" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">' +
+        AI_CHIPS.map(c => '<button class="btn secondary" style="padding:6px 10px;font-size:12px" data-ai-chip="' + aiEsc(c) + '">' + aiEsc(c) + '</button>').join('') + '</div>');
+    }
+    const pre = localStorage.getItem('vyne_ai_prefill');
+    if(pre && inp){
+      localStorage.removeItem('vyne_ai_prefill');
+      inp.value = pre;
+      inp.focus();
+    }
+  }catch(e){}
+}
+
+document.addEventListener('click', e => {
+  const t = e.target instanceof Element ? e.target : null;
+  if(!t) return;
+  const act = t.closest('[data-ai-act]');
+  if(act){
+    aiApplyAction(Number(act.getAttribute('data-ai-mi')), Number(act.getAttribute('data-ai-act')));
+    return;
+  }
+  const chip = t.closest('[data-ai-chip]');
+  if(chip){
+    const q = chip.getAttribute('data-ai-chip');
+    if(q) aiSendText(q);
+  }
+});
