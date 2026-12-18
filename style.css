@@ -985,3 +985,14 @@ body.vyne-focus .card{background:transparent !important;box-shadow:none !importa
   .vyne-pop,.content.vyne-page-in > *{animation:none !important}
   .card:hover,.deck:hover,.game-card:hover,.game-card:focus-within,.btn:hover{transform:none !important}
 }
+
+/* Study: slim herhalen + set delen */
+.deck-weak{border-color:#8a6f33 !important;color:#ffe2a3;background:linear-gradient(160deg,#2a2414,#14202b)}
+.deck-weak:hover{border-color:#e8c877 !important}
+.deck-share{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px dashed #3a665d;background:#08161f}
+.deck-share>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.deck-share-label{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#7f97ab}
+.deck-share b{font-family:'Space Grotesk',monospace;font-size:22px;letter-spacing:4px;color:#a7f7dd}
+.deck-share-btns{display:flex;gap:8px;flex-wrap:wrap}
+.deck-share-btns .btn{flex:1 1 auto;min-width:0;padding:9px 10px;font-size:11px;text-align:center}
+@media(max-width:520px){.deck-share b{font-size:19px;letter-spacing:3px}}
