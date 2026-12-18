@@ -1005,3 +1005,521 @@ body.vyne-focus .card{background:transparent !important;box-shadow:none !importa
 .note-main{flex:1;min-width:0}
 .note-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 @media(max-width:520px){.row-del{padding:6px 9px;font-size:10px}}
+
+
+/* ============================================================
+   VYNE THEME 4 — NOIR / BRASS (build v35)
+   Redesign: inktzwart, champagne goud, botwit, scherpe randen,
+   editorial serif-koppen en een rustige zijbalk.
+   ============================================================ */
+
+:root{
+  --bg:#090908;
+  --bg-soft:#0c0b0a;
+  --panel:#11100e;
+  --panel2:#15130f;
+  --line:rgba(215,177,94,.20);
+  --line-soft:rgba(215,177,94,.12);
+  --text:#f3ede0;
+  --muted:#9d9383;
+  --mint:#9bd9c2;
+  --mint2:#c6eadb;
+  --gold:#d7b15e;
+  --radius:6px;
+  --gold-soft:#f0d79c;
+  --ink:#0b0b0a;
+}
+html{background:#090908 !important}
+html,body{overflow-x:hidden}
+body{
+  background-color:#090908 !important;
+  background-image:
+    radial-gradient(1000px 640px at 92% -12%, rgba(215,177,94,.11), transparent 60%),
+    radial-gradient(820px 520px at -8% 108%, rgba(155,217,194,.05), transparent 60%),
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px) !important;
+  background-size:auto,auto,72px 72px,72px 72px !important;
+  background-attachment:fixed !important;
+  color:var(--text) !important;
+  font-family:'DM Sans',sans-serif !important;
+  font-size:14.5px !important;
+}
+body::before{display:none !important}
+::selection{background:#d7b15e !important;color:#0b0b0a !important}
+a{color:var(--gold-soft)}
+
+/* ---------- letters & koppen ---------- */
+h1,h2,h3,.hero h1,.welcome h2,.card h2,.card h3,.deck h3,.deck-info h3,.game-info h3,.section-title,.stat{
+  font-family:Georgia,'Times New Roman',serif !important;
+  font-weight:500 !important;
+  color:#f3ede0;
+}
+.hero{margin-bottom:32px !important}
+.hero h1{
+  background:none !important;
+  -webkit-background-clip:initial !important;
+  background-clip:initial !important;
+  -webkit-text-fill-color:#f3ede0 !important;
+  color:#f3ede0 !important;
+  font-size:clamp(38px,5vw,62px) !important;
+  line-height:1.02 !important;
+  letter-spacing:-1.8px !important;
+  font-weight:500 !important;
+  text-shadow:none !important;
+}
+.hero p{color:#a59a86 !important;font-size:14.5px !important;max-width:600px}
+.eyebrow{
+  display:inline-block !important;
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  border-left:1px solid #d7b15e !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  color:#d7b15e !important;
+  padding:1px 0 1px 11px !important;
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  font-size:9.5px !important;
+  letter-spacing:3px !important;
+  line-height:1.4 !important;
+  text-transform:uppercase !important;
+}
+.section-title{
+  display:flex !important;
+  align-items:center !important;
+  font-size:27px !important;
+  letter-spacing:-.3px !important;
+  color:#f3ede0 !important;
+  border-bottom:1px solid rgba(215,177,94,.24) !important;
+  padding-bottom:11px !important;
+  margin:40px 0 17px !important;
+  text-shadow:none !important;
+}
+.section-title::before{display:none !important}
+.muted{color:#9d9383 !important}
+.stat{font-size:30px !important;letter-spacing:-.5px !important;color:#f0d79c !important}
+.stat-label{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;font-size:9px !important;letter-spacing:2.2px !important;text-transform:uppercase !important;color:#8b7f68 !important}
+
+/* ---------- zijbalk: donkere inkt met gouden hairline ---------- */
+.sidebar{
+  width:272px !important;
+  background:#0b0b0a !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border-right:1px solid rgba(215,177,94,.26) !important;
+  padding:30px 20px 20px !important;
+  box-shadow:none !important;
+}
+.brand{
+  font-family:Georgia,'Times New Roman',serif !important;
+  font-size:27px !important;
+  font-weight:500 !important;
+  letter-spacing:6px !important;
+  color:#f3ede0 !important;
+  padding:0 4px 30px !important;
+  gap:11px !important;
+}
+.brand-mark{
+  width:36px !important;height:36px !important;
+  border-radius:3px !important;
+  background:#11100e !important;
+  border:1px solid rgba(215,177,94,.55) !important;
+  box-shadow:none !important;
+  padding:3px !important;
+}
+.workspace-label{
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  color:#7c705a !important;
+  font-size:9px !important;
+  letter-spacing:3.2px !important;
+  padding-left:5px !important;
+}
+.nav-item{
+  border-radius:3px !important;
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  color:#a39a8a !important;
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  font-size:11.5px !important;
+  letter-spacing:1.25px !important;
+  text-transform:uppercase !important;
+  padding:10px 12px !important;
+  margin:1px 0 !important;
+  transition:color .16s ease, background .16s ease !important;
+}
+.nav-item span{color:#8d7d5f !important;font-size:13px !important}
+.nav-item b{color:#8d7d5f !important;font-size:10px !important}
+.nav-item:hover{background:rgba(215,177,94,.06) !important;color:#f3ede0 !important;transform:none !important;box-shadow:none !important}
+.nav-item.active{
+  background:transparent !important;
+  background-image:none !important;
+  color:#f0d79c !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.nav-item.active:before{
+  left:-20px !important;
+  top:9px !important;
+  bottom:9px !important;
+  width:2px !important;
+  border-radius:0 !important;
+  background:#d7b15e !important;
+  box-shadow:none !important;
+}
+.nav-item.active span{color:#d7b15e !important;text-shadow:none !important}
+.subnav button{
+  border-radius:2px !important;
+  color:#8b8170 !important;
+  font-size:11.5px !important;
+  letter-spacing:.4px !important;
+  background:transparent !important;
+}
+.subnav button:hover{color:#f3ede0 !important}
+.subnav button.selected{
+  background:rgba(215,177,94,.10) !important;
+  color:#f0d79c !important;
+  box-shadow:inset 2px 0 0 #d7b15e !important;
+}
+.user-mini{
+  border-top:1px solid rgba(215,177,94,.22) !important;
+  background:transparent !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  padding:14px 4px 0 !important;
+  margin-top:10px !important;
+}
+.user-mini strong{font-family:Georgia,serif !important;font-weight:500 !important;letter-spacing:.3px !important;color:#f3ede0 !important}
+.user-mini small{font-family:ui-monospace,monospace !important;font-size:9px !important;letter-spacing:1.5px !important;text-transform:uppercase !important;color:#8b7f68 !important}
+.avatar{
+  border-radius:3px !important;
+  background:#d7b15e !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  color:#14110b !important;
+  font-family:Georgia,serif !important;
+  font-weight:700 !important;
+}
+.avatar.small{border-radius:3px !important}
+
+/* ---------- topbar ---------- */
+.topbar{
+  height:68px !important;
+  background:#0b0b0a !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border-bottom:1px solid rgba(215,177,94,.22) !important;
+  box-shadow:none !important;
+  padding:0 46px !important;
+}
+.crumb{
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  font-size:9.5px !important;
+  letter-spacing:2.2px !important;
+  text-transform:uppercase !important;
+  color:#8b7f68 !important;
+}
+.crumb span{color:#6f6553 !important}
+.crumb b{color:#f0d79c !important;font-weight:600 !important}
+.top-actions .muted{font-family:ui-monospace,monospace !important;font-size:9px !important;letter-spacing:2px !important;text-transform:uppercase !important;color:#8b7f68 !important}
+.status-dot{background:#d7b15e !important;box-shadow:none !important}
+.icon-btn,.mobile-menu{
+  background:transparent !important;
+  background-image:none !important;
+  border:1px solid rgba(215,177,94,.28) !important;
+  border-radius:3px !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  color:#d7b15e !important;
+}
+.icon-btn:hover,.mobile-menu:hover{background:rgba(215,177,94,.10) !important;border-color:#d7b15e !important;transform:none !important}
+
+/* ---------- inhoud & kaarten ---------- */
+.content{max-width:1280px !important;margin:0 auto !important;padding:48px 54px 60px !important}
+.card,.deck,.settings-card,.game-card,.game-stage,.ach,.sheet,.modal,.set-grid,.crew-row,.sd-pad{
+  background-color:#11100e !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border:1px solid rgba(215,177,94,.20) !important;
+  border-radius:5px !important;
+  box-shadow:none !important;
+}
+.card{padding:26px !important;position:relative}
+.deck{position:relative;padding:22px !important;gap:14px !important}
+.deck::after,.card::after{
+  content:"" !important;
+  position:absolute !important;
+  top:-1px !important;left:-1px !important;
+  width:22px !important;height:22px !important;
+  border-top:1px solid #d7b15e !important;
+  border-left:1px solid #d7b15e !important;
+  pointer-events:none !important;
+  opacity:.75 !important;
+}
+.card:hover,.deck:hover,.settings-card:hover,.ach:hover{
+  transform:none !important;
+  border-color:rgba(215,177,94,.42) !important;
+  box-shadow:none !important;
+}
+.card:active,.deck:active,.settings-card:active,.game-card:active{transform:none !important}
+.card h2,.card h3,.deck h3{letter-spacing:-.3px !important;color:#f3ede0 !important}
+.card h2{font-size:28px !important;line-height:1.15 !important}
+.welcome{
+  min-height:264px !important;
+  background:#13110d !important;
+  background-image:none !important;
+  border:1px solid rgba(215,177,94,.34) !important;
+  border-radius:6px !important;
+  box-shadow:none !important;
+}
+.welcome::before{
+  background-image:linear-gradient(rgba(215,177,94,.08) 1px, transparent 1px),linear-gradient(90deg, rgba(215,177,94,.08) 1px, transparent 1px) !important;
+  background-size:46px 46px !important;
+  -webkit-mask-image:linear-gradient(100deg,#000 0%,transparent 78%) !important;
+  mask-image:linear-gradient(100deg,#000 0%,transparent 78%) !important;
+}
+.welcome h2{font-size:clamp(30px,3.4vw,44px) !important;line-height:1.08 !important;letter-spacing:-.8px !important;max-width:560px !important;color:#f3ede0 !important}
+.welcome p{color:#a59a86 !important}
+.welcome .btn{margin-top:4px}
+.deck-mark{
+  background:#d7b15e !important;
+  background-image:none !important;
+  color:#17130a !important;
+  border-radius:3px !important;
+  font-family:Georgia,serif !important;
+  font-weight:700 !important;
+}
+.deck-bar{height:3px !important;border-radius:0 !important;background:#1c1913 !important;border:0 !important}
+.deck-bar i{background:#d7b15e !important;border-radius:0 !important}
+.deck-info p,.deck-foot{color:#8b8170 !important;font-family:ui-monospace,monospace !important;font-size:9.5px !important;letter-spacing:.8px !important}
+
+/* ---------- knoppen ---------- */
+.btn,.btn.primary,.btn:not(.secondary):not(.ghost):not(.danger):not(.icon),
+#vyneAuth .auth-submit{
+  position:relative;
+  background:#d7b15e !important;
+  background-image:none !important;
+  color:#17130a !important;
+  border:1px solid #d7b15e !important;
+  border-radius:3px !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  font-size:10.5px !important;
+  font-weight:700 !important;
+  letter-spacing:1.5px !important;
+  text-transform:uppercase !important;
+  padding:12px 18px !important;
+  overflow:hidden;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .1s ease !important;
+}
+.btn:hover,.btn.primary:hover,#vyneAuth .auth-submit:hover{
+  background:#ecd08c !important;
+  border-color:#ecd08c !important;
+  color:#17130a !important;
+  transform:none !important;
+  filter:none !important;
+  box-shadow:none !important;
+}
+.btn:active{transform:translateY(1px) !important;box-shadow:none !important}
+.btn.secondary,.btn.ghost,#vyneAuth .auth-switch{
+  background:transparent !important;
+  background-image:none !important;
+  color:#e9dfc8 !important;
+  border:1px solid rgba(215,177,94,.30) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  text-shadow:none !important;
+}
+.btn.ghost{color:#d7b15e !important;border-color:rgba(215,177,94,.42) !important}
+.btn.secondary:hover,.btn.ghost:hover,#vyneAuth .auth-switch:hover{
+  background:rgba(215,177,94,.10) !important;
+  border-color:#d7b15e !important;
+  color:#f0d79c !important;
+  transform:none !important;
+  box-shadow:none !important;
+}
+.btn.danger{background:#b4483c !important;background-image:none !important;color:#fff3ee !important;border-color:#b4483c !important}
+.btn.small{padding:9px 12px !important;border-radius:3px !important;font-size:9.5px !important}
+.btn .arrow{color:inherit !important}
+
+/* ---------- invoer ---------- */
+.input,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],textarea,select{
+  background:#0c0b0a !important;
+  background-image:none !important;
+  border:1px solid rgba(215,177,94,.24) !important;
+  border-radius:3px !important;
+  color:#f3ede0 !important;
+  box-shadow:none !important;
+  font-family:'DM Sans',sans-serif !important;
+  padding:13px 14px !important;
+}
+.input:focus,input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,input[type=number]:focus,input[type=search]:focus,input[type=date]:focus,textarea:focus,select:focus{
+  border-color:#d7b15e !important;
+  background:#11100e !important;
+  box-shadow:0 0 0 1px #d7b15e !important;
+  outline:none !important;
+}
+.input::placeholder,textarea::placeholder{color:#746b5c !important}
+#vyneAuth input{background:#0c0b0a !important;border:1px solid rgba(215,177,94,.28) !important;border-radius:3px !important;box-shadow:none !important}
+#vyneAuth input:focus{border-color:#d7b15e !important;box-shadow:0 0 0 1px #d7b15e !important}
+
+/* ---------- chips, rijen, lege staten ---------- */
+.pill,.date-chip,.arcade-chip{
+  background:transparent !important;
+  background-image:none !important;
+  border:1px solid rgba(215,177,94,.28) !important;
+  color:#d8ccb4 !important;
+  border-radius:3px !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace !important;
+  font-size:9.5px !important;
+  letter-spacing:1.2px !important;
+  text-transform:uppercase !important;
+}
+.arcade-chip b{color:#f0d79c !important;font-family:ui-monospace,monospace !important}
+.arcade-chip.act:hover,.arcade-chip.on{background:rgba(215,177,94,.12) !important;color:#f0d79c !important;border-color:#d7b15e !important}
+.feature-row{border-bottom:1px solid rgba(215,177,94,.14) !important;border-radius:0 !important;padding:15px 0 !important;transition:background .16s ease}
+.feature-row:hover{background:rgba(215,177,94,.04) !important}
+.feature-row small{color:#9d9383 !important}
+.feature-icon{background:transparent !important;background-image:none !important;border:1px solid rgba(215,177,94,.32) !important;color:#d7b15e !important;border-radius:3px !important;box-shadow:none !important}
+.task{border-bottom:1px solid rgba(215,177,94,.14) !important;border-radius:0 !important;transition:background .16s ease}
+.task:hover{background:rgba(215,177,94,.04) !important}
+.empty{border:1px dashed rgba(215,177,94,.30) !important;background:transparent !important;color:#9d9383 !important;border-radius:3px !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.toast{
+  background:#e9dfc8 !important;
+  background-image:none !important;
+  color:#14110b !important;
+  border:1px solid #d7b15e !important;
+  border-radius:3px !important;
+  box-shadow:0 18px 44px rgba(0,0,0,.55) !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  font-family:ui-monospace,monospace !important;
+  font-size:10.5px !important;
+  letter-spacing:1px !important;
+  text-transform:uppercase !important;
+}
+.row-del{border-radius:3px !important;background:transparent !important;border:1px solid rgba(205,110,96,.45) !important;color:#e0a79e !important;font-family:ui-monospace,monospace !important;font-size:9px !important;letter-spacing:1.1px !important;text-transform:uppercase !important;padding:7px 11px !important}
+.row-del:hover{background:rgba(180,72,60,.18) !important;border-color:#cd6e60 !important;color:#ffd6d2 !important}
+
+/* ---------- arcade ---------- */
+.game-card{border-radius:5px !important;overflow:hidden}
+.game-card:hover,.game-card:focus-within{transform:none !important;border-color:rgba(215,177,94,.42) !important;box-shadow:none !important}
+.game-art{
+  background-color:#15120d !important;
+  background-image:linear-gradient(150deg,#241d10 0%,#12100c 58%,#0c0b09 100%) !important;
+  border-bottom:1px solid rgba(215,177,94,.22) !important;
+}
+.game-art::before{background-image:linear-gradient(rgba(215,177,94,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(215,177,94,.07) 1px,transparent 1px) !important;background-size:24px 24px !important}
+.game-art::after{background:radial-gradient(ellipse,rgba(215,177,94,.16),transparent 66%) !important}
+.game-info .btn{background:transparent !important;color:#d7b15e !important;border:1px solid rgba(215,177,94,.38) !important}
+.game-info .btn:hover{background:#d7b15e !important;color:#17130a !important;border-color:#d7b15e !important}
+.game-stage{background:#0a0908 !important;border:1px solid rgba(215,177,94,.24) !important;border-radius:5px !important;box-shadow:none !important}
+.game-stage canvas{border-radius:3px !important;box-shadow:none !important;border:1px solid rgba(215,177,94,.18) !important}
+.arcade-hud{gap:8px !important}
+#gameModes{background:#0c0b0a !important;border:1px solid rgba(215,177,94,.22) !important;border-radius:4px !important}
+#gameModes .arcade-chip{background:transparent !important;border:1px solid rgba(215,177,94,.2) !important;border-radius:2px !important;color:#b8ab92 !important;font-family:ui-monospace,monospace !important;letter-spacing:1.1px !important}
+#gameModes .arcade-chip.on{background:rgba(215,177,94,.12) !important;border-color:#d7b15e !important;color:#f0d79c !important}
+.chess-grid{border:1px solid rgba(215,177,94,.28) !important;border-radius:3px !important;box-shadow:none !important;background:#0c0b0a !important}
+.chess-grid .sq.light{background:#2a2419 !important}
+.chess-grid .sq.dark{background:#14120f !important}
+.chess-grid .sq.last{box-shadow:inset 0 0 0 2px rgba(215,177,94,.55) !important}
+.chess-grid .sq.sel{box-shadow:inset 0 0 0 3px #d7b15e !important}
+.chess-grid .sq.dot::after{background:rgba(215,177,94,.55) !important}
+.pc.pw{color:#f3ede0 !important}
+.pc.pb{color:#d7b15e !important}
+.sudoku-grid{background:#0c0b0a !important;border:1px solid rgba(215,177,94,.28) !important;border-radius:3px !important;box-shadow:none !important}
+.sudoku-grid .cell{background:#11100e !important;border-right:1px solid #232017 !important;border-bottom:1px solid #232017 !important;color:#d8ccb4 !important}
+.sudoku-grid .cell.given{background:#1a1610 !important;color:#f3ede0 !important}
+.sudoku-grid .cell.sel{box-shadow:inset 0 0 0 2px #d7b15e !important}
+.sudoku-grid .cell.same{background:#2a2315 !important}
+.sudoku-grid .cell.err{color:#e07a66 !important}
+.cell.br{border-right:2px solid rgba(215,177,94,.4) !important}
+.cell.bb{border-bottom:2px solid rgba(215,177,94,.4) !important}
+.sd-pad{background:transparent !important;border:0 !important;box-shadow:none !important}
+.sd-key{background:#11100e !important;border:1px solid rgba(215,177,94,.24) !important;border-radius:3px !important;color:#f3ede0 !important}
+.sd-key:active{background:rgba(215,177,94,.18) !important;color:#f0d79c !important}
+
+/* ---------- chat, groepen, decks, delen ---------- */
+.bubble,.msg{background:#171510 !important;background-image:none !important;border:1px solid rgba(215,177,94,.18) !important;box-shadow:none !important;border-radius:4px !important}
+.msg.mine .bubble{background:#d7b15e !important;border-color:#d7b15e !important;color:#17130a !important}
+.msg-name{color:#d7b15e !important;font-family:ui-monospace,monospace !important;letter-spacing:1px !important}
+.thread,.conv-people{border-color:rgba(215,177,94,.14) !important}
+.thread:hover{background:rgba(215,177,94,.04) !important}
+.thread-head small,.thread-sub{color:#9d9383 !important}
+.add-member{background:#0c0b0a !important;border:1px solid rgba(215,177,94,.22) !important;border-radius:3px !important}
+.chip{background:#11100e !important;border:1px solid rgba(215,177,94,.25) !important;color:#d8ccb4 !important;border-radius:3px !important}
+button.chip.add:hover{background:rgba(215,177,94,.14) !important;border-color:#d7b15e !important;color:#f0d79c !important}
+.sheet,.modal{background:#0f0e0c !important;border:1px solid rgba(215,177,94,.30) !important;border-radius:5px !important;box-shadow:0 40px 100px rgba(0,0,0,.7) !important}
+.deck-weak{border-color:#d7b15e !important;background:rgba(215,177,94,.08) !important;color:#f0d79c !important}
+.deck-weak:hover{border-color:#ecd08c !important}
+.deck-share{border:1px dashed rgba(215,177,94,.38) !important;border-radius:3px !important;background:#0c0b0a !important}
+.deck-share b{color:#f0d79c !important;font-family:ui-monospace,monospace !important}
+.deck-share-label{color:#8b7f68 !important}
+.ach.on{border-color:#d7b15e !important;box-shadow:none !important}
+.ach-icon{background:transparent !important;background-image:none !important;border:1px solid rgba(215,177,94,.30) !important;border-radius:3px !important;box-shadow:none !important}
+.arrow{color:#d7b15e !important}
+.sd-pad,.crew-row{border-radius:3px !important}
+
+/* ---------- login ---------- */
+#vyneAuth{background:rgba(7,7,6,.93) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+#vyneAuth .auth-card{
+  background:#11100e !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  border:1px solid rgba(215,177,94,.36) !important;
+  border-radius:5px !important;
+  box-shadow:0 40px 100px rgba(0,0,0,.65) !important;
+}
+#vyneLogout{background:transparent !important;border:1px solid rgba(215,177,94,.28) !important;border-radius:3px !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:#d7b15e !important}
+
+/* ---------- footer, scrollbar ---------- */
+footer{border-top:1px solid rgba(215,177,94,.18) !important;color:#746b5c !important;font-family:ui-monospace,monospace !important;font-size:9px !important;letter-spacing:2px !important}
+footer span{color:#d7b15e !important}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:#090908 !important}
+*::-webkit-scrollbar-thumb{background:#5b4c2c !important;border:2px solid #090908 !important;border-radius:0 !important}
+*::-webkit-scrollbar-thumb:hover{background:#d7b15e !important}
+:focus-visible{box-shadow:0 0 0 1px #d7b15e !important;border-radius:2px !important}
+
+/* ---------- telefoon ---------- */
+@media(max-width:850px){
+  .content{padding:34px 24px 48px !important}
+  .topbar{padding:0 22px !important}
+  .sidebar{width:244px !important}
+}
+@media(max-width:700px){
+  .mobile-nav{background:#0b0b0a !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-top:1px solid rgba(215,177,94,.30) !important;gap:2px !important}
+  .mobile-nav button{color:#8b7f68 !important;font-family:ui-monospace,monospace !important;font-size:8.5px !important;letter-spacing:1.1px !important;text-transform:uppercase !important;border-radius:2px !important}
+  .mobile-nav button span{color:#8d7d5f !important}
+  .mobile-nav button.active{background:transparent !important;color:#f0d79c !important;box-shadow:none !important}
+  .mobile-nav button.active span{color:#d7b15e !important}
+  .content{padding:28px 16px 108px !important}
+  .card{padding:18px !important}
+  .hero h1{font-size:clamp(34px,11vw,48px) !important}
+  .section-title{font-size:23px !important}
+}
+@media(max-width:620px){
+  .sidebar{left:-292px !important;width:272px !important}
+  .sidebar.show{left:0 !important}
+  .topbar{height:58px !important;padding:0 16px !important}
+  .welcome{min-height:222px !important}
+  .welcome h2{font-size:29px !important}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .vyne-pop,.content.vyne-page-in > *{animation:none !important}
+}
