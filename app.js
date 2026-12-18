@@ -832,7 +832,8 @@ function gameCards(){
     ['Schaak','Tegen de computer','♞','chess'],
     ['Sudoku','Lossen op drie niveaus','9','sudoku'],
     ['VYNE Racing','Ontwijk het verkeer','\ud83c\udfce','racing'],
-    ['Astro Run','Vlieg door de astero\u00efden','\ud83d\ude80','astro']
+    ['Astro Run','Vlieg door de astero\u00efden','\ud83d\ude80','astro'],
+    ['VYNE Penalty Cup','5 strafschoppen, mik op je hoek','\u26bd','penalty']
   ].map(g=>`
     <div class="card game-card" data-name="${g[0].toLowerCase()}">
       <div class="game-art">${g[2]}</div>
@@ -1195,7 +1196,8 @@ function startGame(type){
     sudoku:'Sudoku',
     word:'Word Challenge',
     racing:'VYNE Racing',
-    astro:'Astro Run'
+    astro:'Astro Run',
+    penalty:'VYNE Penalty Cup'
   };
 
   const modeBar = (type === 'pong' || type === 'chess')
@@ -1245,6 +1247,7 @@ function startGame(type){
   else if(type==='sudoku'&&typeof sudokuGame==='function')sudokuGame(m);
   else if(type==='racing'&&typeof racingGame==='function')racingGame(m);
   else if(type==='astro'&&typeof astroGame==='function')astroGame(m);
+  else if(type==='penalty'&&typeof penaltyGame==='function')penaltyGame(m);
 
 }
 
