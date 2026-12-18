@@ -2244,3 +2244,35 @@ footer span{color:#76e3c0 !important}
   .arc-ic{width:60px;height:60px}
   .arc-ic svg{width:27px;height:27px}
 }
+
+
+/* CAPSULE FIX v40 — topbar-logo gelijk aan de zijbalk */
+.topbar.capsule .cap-brand{gap:11px !important}
+.topbar.capsule .cap-logo{
+  width:32px !important; height:32px !important;
+  border-radius:12px !important;
+  background:#0c1a2a !important;
+  background-image:none !important;
+  border:1px solid rgba(118,227,192,.55) !important;
+  padding:3px !important;
+  overflow:hidden !important;
+  box-shadow:none !important;
+}
+.topbar.capsule .cap-logo img{
+  width:100% !important; height:100% !important;
+  display:block !important;
+  object-fit:contain !important;
+  border-radius:inherit !important;
+}
+.topbar.capsule .cap-word{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-size:20px !important;
+  font-weight:600 !important;
+  letter-spacing:4px !important;
+  line-height:1 !important;
+  color:#f2fbff !important;
+}
+@media(max-width:700px){
+  .topbar.capsule .cap-logo{width:30px !important;height:30px !important;padding:3px !important}
+  .topbar.capsule .cap-word{font-size:17px !important;letter-spacing:3.4px !important}
+}
