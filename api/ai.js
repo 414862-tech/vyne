@@ -15,10 +15,12 @@ const ACTION_RULES = [
   'Antwoord dan ALTIJD met geldige JSON en verder niets, in precies deze vorm:',
   '{"reply":"je antwoord aan de gebruiker","actions":[]}',
   'Toegestane acties (alleen deze drie types):',
-  '- {"type":"task","text":"korte taaktekst"}',
+  '- {"type":"task","text":"korte taaktekst","due":"YYYY-MM-DD of null"}',
   '- {"type":"note","title":"titel","body":"volledige inhoud van de notitie"}',
   '- {"type":"flashcards","title":"naam van de lijst","cards":[{"q":"vraag","a":"kort antwoord"}]}',
   'Regels: maximaal 6 acties per antwoord, flashcards maximaal 15 kaarten, korte antwoorden op de kaarten.',
+  'Bij taken: due is optioneel. Zet er een datum bij als de gebruiker een dag noemt of duidelijk bedoelt (bijv. "morgen toets Frans" -> due is de datum van morgen). Reken vanaf de datum van vandaag in de context hierboven en gebruik altijd YYYY-MM-DD. Geen dag genoemd? Laat due dan weg. Zet de datum niet ook in text.',
+  'Voorbeeld: "morgen toets Frans" -> {"type":"task","text":"Toets Frans","due":"<datum van morgen>"} met een korte reply.',
   'Doe alleen een voorstel als de gebruiker iets wil toevoegen, plannen of maken, of als het duidelijk nuttig is. Anders is actions een lege array.',
   'Zet in reply gewoon je tekst. Zet nooit JSON of actienamen in reply. Gebruik de context hierboven als bron en verzin niets bij.'
 ].join('\n');
@@ -162,7 +164,10 @@ function normalizeActions(parsed) {
   for (const a of list) {
     if (!a || typeof a !== 'object') continue;
     if (a.type === 'task' && a.text) {
-      out.push({ type: 'task', text: String(a.text).trim().slice(0, 160) });
+      const item = { type: 'task', text: String(a.text).trim().slice(0, 160) };
+      const due = String(a.due || '').trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(due) && !isNaN(new Date(due + 'T12:00:00').getTime())) item.due = due;
+      out.push(item);
     } else if (a.type === 'note' && (a.title || a.body)) {
       out.push({ type: 'note', title: String(a.title || 'Notitie').trim().slice(0, 80), body: String(a.body || '').slice(0, 4000) });
     } else if (a.type === 'flashcards' && Array.isArray(a.cards)) {
