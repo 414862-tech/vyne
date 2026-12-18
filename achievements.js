@@ -9,6 +9,7 @@ const ACH_LIST = [
   { id: 'dash50',  name: 'Dasher',         desc: 'Haal 50 in VYNE Dash',            icon: '\u25c7' },
   { id: 'racer',   name: 'Snelwegkoning',  desc: 'Haal 30 in VYNE Racing',          icon: '\u2691' },
   { id: 'astro',   name: 'Astronaut',      desc: 'Haal 30 in Astro Run',            icon: '\u2726' },
+  { id: 'penalty', name: 'Afmaker', desc: 'Haal 400 in VYNE Penalty Cup', icon: '\u26bd' },
   { id: 'study',   name: 'Studiebaas',     desc: '50 kaarten goed in Study',        icon: '\u25a4' },
   { id: 'founder', name: 'Founder',        desc: 'Jij bouwt VYNE',                  icon: '\u2605' }
 ];
@@ -57,6 +58,7 @@ function achOnScore(game, score){
   if (g === 'VYNE Dash' && s >= 50) achGrant('dash50', st);
   if (g === 'VYNE Racing' && s >= 30) achGrant('racer', st);
   if (g === 'Astro Run' && s >= 30) achGrant('astro', st);
+  if (g === 'VYNE Penalty Cup' && s >= 400) achGrant('penalty', st);
 }
 
 function achOnStudy(){
