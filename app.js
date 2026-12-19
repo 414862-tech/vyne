@@ -1191,7 +1191,7 @@ const FOCUS_MIX_DEFS = [
   { id:'fire',   name:'Kampvuur',   icon:'\ud83d\udd25', build:fmBuildFire },
   { id:'train',  name:'Trein',      icon:'\ud83d\ude86', build:fmBuildTrain },
   { id:'bell',   name:'Klok',       icon:'\ud83d\udd14', build:fmBuildBell },
-  { id:'thunder',name:'Onweer',     icon:'\u26c8', build:fmBuildThunder },
+  { id:'thunder',name:'Donder',     icon:'\u26c8', build:fmBuildThunder },
 ];
 
 function focusMixVolumes(){
