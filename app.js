@@ -1192,9 +1192,6 @@ const FOCUS_MIX_DEFS = [
   { id:'train',  name:'Trein',      icon:'\ud83d\ude86', build:fmBuildTrain },
   { id:'bell',   name:'Klok',       icon:'\ud83d\udd14', build:fmBuildBell },
   { id:'thunder',name:'Onweer',     icon:'\u26c8', build:fmBuildThunder },
-  { id:'ufo',    name:'Ufo',        icon:'\ud83d\udef8', build:fmBuildUfo },
-  { id:'siren',  name:'Sirene',     icon:'\ud83d\udea8', build:fmBuildSiren },
-  { id:'bees',   name:'Bijenkorf',  icon:'\ud83d\udc1d', build:fmBuildBees }
 ];
 
 function focusMixVolumes(){
@@ -1207,6 +1204,8 @@ function focusMixVolumes(){
     try { old = saved('focus_sound', 'off'); } catch(e){}
     if (old === 'rain' || old === 'cafe' || old === 'lofi') v[old] = 55;
   }
+  const ids = FOCUS_MIX_DEFS.map(function(d){ return d.id; });
+  Object.keys(v).forEach(function(k){ if (ids.indexOf(k) < 0) delete v[k]; });
   focusMixVols = v;
   return v;
 }
@@ -1604,44 +1603,6 @@ function fmBuildThunder(ctx, out, L){
   rumble();
   L.timers.push(setInterval(rumble, 9000));
 }
-function fmBuildUfo(ctx, out, L){
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out);
-  const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 260;
-  const g1 = ctx.createGain(); g1.gain.value = 0.05;
-  o1.connect(g1); g1.connect(lp); o1.start();
-  L.nodes.push(o1, g1);
-  fmLfo(ctx, 0.45, 110, o1.frequency, L);
-  fmLfo(ctx, 7, 0.025, g1.gain, L);
-  const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 330;
-  const g2 = ctx.createGain(); g2.gain.value = 0.018;
-  o2.connect(g2); g2.connect(lp); o2.start();
-  L.nodes.push(o2, g2);
-  fmLfo(ctx, 0.27, 80, o2.frequency, L);
-}
-function fmBuildSiren(ctx, out, L){
-  const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 560;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
-  const g = ctx.createGain(); g.gain.value = 0.045;
-  o.connect(lp); lp.connect(g); g.connect(out); o.start();
-  L.nodes.push(o, g);
-  fmLfo(ctx, 0.22, 180, o.frequency, L);
-  fmLfo(ctx, 0.5, 0.012, g.gain, L);
-}
-function fmBuildBees(ctx, out, L){
-  const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 155;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2;
-  const g = ctx.createGain(); g.gain.value = 0.05;
-  o.connect(lp); lp.connect(g); g.connect(out); o.start();
-  L.nodes.push(o, g);
-  fmLfo(ctx, 3.1, 18, o.frequency, L);
-  fmLfo(ctx, 11, 0.02, g.gain, L);
-  const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 196;
-  const g2 = ctx.createGain(); g2.gain.value = 0.022;
-  o2.connect(g2); g2.connect(out); o2.start();
-  L.nodes.push(o2, g2);
-  fmLfo(ctx, 2.3, 14, o2.frequency, L);
-}
-
 document.addEventListener('input', function(e){
   const r = e.target;
   if (!r || !r.dataset || !r.dataset.focusLayer) return;
