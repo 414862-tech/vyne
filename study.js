@@ -251,7 +251,7 @@ function studyRenderDecks(){
       '<div class="deck-foot"><span>' + st.pct + '% geleerd</span><span>' + (st.due ? 'nog ' + st.due + ' te doen' : 'bijgewerkt') + '</span></div>' +
       '<div class="deck-actions">' +
         '<button class="btn" data-srs-start="' + d.id + '" data-mode="type">Typen</button>' +
-        '<button class="btn secondary" data-srs-start="' + d.id + '" data-mode="both">Beide talen</button>' +
+        '<button class="btn secondary" data-srs-start="' + d.id + '" data-mode="both">Beide kanten op</button>' +
         (st.weak ? '<button class="btn deck-weak" data-srs-weak="' + d.id + '">Slim herhalen (' + st.weak + ')</button>' : '') +
         '<button class="btn ghost deck-all" data-srs-all="' + d.id + '" data-mode="type">Alles</button>' +
         '<button class="btn ghost deck-all" data-srs-share="' + d.id + '">Deel</button>' +
@@ -265,7 +265,7 @@ function studyRenderDecks(){
     '<div class="card" style="padding:18px">' +
       '<div class="eyebrow">IMPORT</div>' +
       '<h3 style="margin:6px 0 6px">Lijst toevoegen</h3>' +
-      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: typen (voor &rarr; achter), beide talen (wisselt per kaart van richting) of alles.</p>' +
+      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: typen (voor &rarr; achter), beide kanten op (wisselt per kaart van richting) of alles.</p>' +
       '<div class="row" style="margin-top:14px">' +
         '<input class="input" id="srsName" placeholder="Naam van de lijst, bijvoorbeeld Frans Unite 3">' +
         '<input class="input" id="srsUrl" placeholder="Of plak een StudyGo-link (optioneel)">' +
@@ -378,7 +378,7 @@ function studyNext(){
   srsSession.kind = kind;
   srsSession.checked = false;
 
-  const modeLabel = srsSession.mode === 'weak' ? 'Slim herhalen' : (srsSession.mode === 'both' ? 'Beide talen' : 'Typen');
+  const modeLabel = srsSession.mode === 'weak' ? 'Slim herhalen' : (srsSession.mode === 'both' ? 'Beide kanten op' : 'Typen');
   const face = srsFace(card);
   const dirChip = srsSession.mode === 'both'
     ? '<span class="arcade-chip">' + (face.rev ? 'Andersom' : 'Rechtstreeks') + '</span>'
