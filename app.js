@@ -1189,7 +1189,6 @@ const FOCUS_MIX_DEFS = [
   { id:'forest', name:'Bos',        icon:'\ud83c\udf32', build:fmBuildForest },
   { id:'night',  name:'Nacht',      icon:'\ud83c\udf19', build:fmBuildNight },
   { id:'fire',   name:'Kampvuur',   icon:'\ud83d\udd25', build:fmBuildFire },
-  { id:'train',  name:'Trein',      icon:'\ud83d\ude86', build:fmBuildTrain },
   { id:'bell',   name:'Klok',       icon:'\ud83d\udd14', build:fmBuildBell },
   { id:'thunder',name:'Donder',     icon:'\u26c8', build:fmBuildThunder },
 ];
@@ -1546,29 +1545,6 @@ function fmBuildFire(ctx, out, L){
     src.connect(hp); hp.connect(g); g.connect(out); src.start(t); src.stop(t + 0.2);
   };
   L.timers.push(setInterval(function(){ pop(false); if (Math.random() < 0.08) pop(true); }, 110));
-}
-function fmBuildTrain(ctx, out, L){
-  const low = fmLoop(ctx, fmNoise(ctx, 4, true), L);
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-  const lg = ctx.createGain(); lg.gain.value = 0.28;
-  low.connect(lp); lp.connect(lg); lg.connect(out);
-  const clen = Math.floor(ctx.sampleRate * 0.05);
-  const clackBuf = ctx.createBuffer(1, clen, ctx.sampleRate);
-  const cd = clackBuf.getChannelData(0);
-  for (let i = 0; i < clen; i++) cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / clen, 1.5);
-  const clack = function(amp){
-    const t = ctx.currentTime;
-    const src = ctx.createBufferSource(); src.buffer = clackBuf; src.playbackRate.value = 0.8 + Math.random() * 0.3;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 230; bp.Q.value = 1.1;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(amp, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    src.connect(bp); bp.connect(g); g.connect(out); src.start(t); src.stop(t + 0.12);
-  };
-  L.timers.push(setInterval(function(){
-    clack(0.24);
-    setTimeout(function(){ clack(0.17); }, 140);
-  }, 850));
 }
 function fmBuildBell(ctx, out, L){
   const f = 220;
