@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped'};
+const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped',cijfers:'Cijfers'};
 let current='home', snakeTimer=null, snake=null;
 
 /* ---------- slimme taken: datumlabels ---------- */
@@ -598,6 +598,10 @@ function render(page='home'){
   }else if(page==='wrapped'){
 
     if(typeof vqWrappedPage==='function') vqWrappedPage();
+
+  }else if(page==='cijfers'){
+
+    cijfersPage();
 
   }else if(page==='profile'){
 
