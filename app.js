@@ -1,5 +1,5 @@
 const content=document.getElementById('content'), crumb=document.getElementById('crumb'), toast=document.getElementById('toast');
-const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped',cijfers:'Cijfers'};
+const titles={home:'Overview',profile:'Profiel',ai:'AI Chat',voice:'AI Voice',study:'Study',summary:'Summary Dropper',notes:'Notes',tasks:'Tasks',calendar:'Calendar',focus:'Focus',music:'Music',social:'Friends & chats',groups:'Groups',arcade:'Arcade',leaderboard:'Leaderboards',dropzone:'Dropzone',files:'Files',spaces:'Spaces',command:'Command Center',settings:'Settings',wrapped:'Wrapped',school:'School',calendar:'School',cijfers:'School'};
 let current='home', snakeTimer=null, snake=null;
 
 /* ---------- slimme taken: datumlabels ---------- */
@@ -495,6 +495,9 @@ document.addEventListener('submit',async e=>{
 /* MAIN APP */
 
 function render(page='home'){
+  let schoolInitial=null;
+  if(page==='calendar'){ schoolInitial='rooster'; page='school'; }
+  else if(page==='cijfers'){ schoolInitial='cijfers'; page='school'; }
   current=page;
   if(page!=='focus'){ focusMixOpen=false; document.body.classList.remove('focus-mix-open'); try{ focusMixStopAll(); }catch(e){} }
   try{ document.body.classList.remove('vyne-focus'); var fbtn=document.getElementById('startTimer'); if(fbtn) fbtn.textContent='Start focus'; }catch(e){}
@@ -599,16 +602,13 @@ function render(page='home'){
 
     if(typeof vqWrappedPage==='function') vqWrappedPage();
 
-  }else if(page==='cijfers'){
+  }else if(page==='school'){
 
-    cijfersPage();
+    schoolPage(schoolInitial);
 
   }else if(page==='profile'){
 
     renderProfile();
-
-  }else if(page==='calendar'){
-    agendaPage();
 
   }else if(page==='study'){
     studyPage();
