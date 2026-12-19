@@ -118,6 +118,26 @@ function srsMatch(input, answer){
   return false;
 }
 
+function srsBothDir(cardId){
+  if (!srsSession) return false;
+  if (!srsSession.dirs) srsSession.dirs = {};
+  if (!srsSession.dirs[cardId]) srsSession.dirs[cardId] = Math.random() < 0.5 ? 'fwd' : 'rev';
+  return srsSession.dirs[cardId] === 'rev';
+}
+
+function srsFace(card){
+  const rev = !!(srsSession && srsSession.mode === 'both' && srsBothDir(card.id));
+  return { rev: rev, prompt: rev ? card.a : card.q, answer: rev ? card.q : card.a };
+}
+
+function srsCurrentFace(card){
+  if (!srsSession) return { rev: false, prompt: card.q, answer: card.a };
+  if (srsSession.mode === 'both' && srsSession.dirs && srsSession.dirs[card.id] === 'rev'){
+    return { rev: true, prompt: card.a, answer: card.q };
+  }
+  return { rev: false, prompt: card.q, answer: card.a };
+}
+
 function srsParse(text){
   const out = [];
   String(text || '').split(/\r?\n/).forEach(function(line){
@@ -231,6 +251,7 @@ function studyRenderDecks(){
       '<div class="deck-foot"><span>' + st.pct + '% geleerd</span><span>' + (st.due ? 'nog ' + st.due + ' te doen' : 'bijgewerkt') + '</span></div>' +
       '<div class="deck-actions">' +
         '<button class="btn" data-srs-start="' + d.id + '" data-mode="type">Typen</button>' +
+        '<button class="btn secondary" data-srs-start="' + d.id + '" data-mode="both">Beide talen</button>' +
         (st.weak ? '<button class="btn deck-weak" data-srs-weak="' + d.id + '">Slim herhalen (' + st.weak + ')</button>' : '') +
         '<button class="btn ghost deck-all" data-srs-all="' + d.id + '" data-mode="type">Alles</button>' +
         '<button class="btn ghost deck-all" data-srs-share="' + d.id + '">Deel</button>' +
@@ -244,7 +265,7 @@ function studyRenderDecks(){
     '<div class="card" style="padding:18px">' +
       '<div class="eyebrow">IMPORT</div>' +
       '<h3 style="margin:6px 0 6px">Lijst toevoegen</h3>' +
-      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: typen of alles.</p>' +
+      '<p style="font-size:12px">Per regel een woord en de vertaling, gescheiden door een tab, streepje of puntkomma. Daarna kies je per lijst: typen (voor &rarr; achter), beide talen (wisselt per kaart van richting) of alles.</p>' +
       '<div class="row" style="margin-top:14px">' +
         '<input class="input" id="srsName" placeholder="Naam van de lijst, bijvoorbeeld Frans Unite 3">' +
         '<input class="input" id="srsUrl" placeholder="Of plak een StudyGo-link (optioneel)">' +
@@ -304,8 +325,9 @@ function studyStart(deckId, mode, all){
 
   srsSession = {
     deckId: deckId,
-    mode: mode === 'weak' ? 'weak' : 'type',
+    mode: mode === 'weak' ? 'weak' : (mode === 'both' ? 'both' : 'type'),
     queue: queue.map(function(c){ return c.id; }),
+    dirs: {},
     right: 0,
     wrong: 0,
     seen: 0,
@@ -356,13 +378,17 @@ function studyNext(){
   srsSession.kind = kind;
   srsSession.checked = false;
 
-  const modeLabel = srsSession.mode === 'weak' ? 'Slim herhalen' : 'Typen';
+  const modeLabel = srsSession.mode === 'weak' ? 'Slim herhalen' : (srsSession.mode === 'both' ? 'Beide talen' : 'Typen');
+  const face = srsFace(card);
+  const dirChip = srsSession.mode === 'both'
+    ? '<span class="arcade-chip">' + (face.rev ? 'Andersom' : 'Rechtstreeks') + '</span>'
+    : '';
 
   let body = '';
   if (kind === 'type'){
     body =
       '<div class="type-wrap">' +
-        '<input class="input type-input" id="srsType" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Typ je antwoord">' +
+        '<input class="input type-input" id="srsType" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + (face.rev ? 'Typ het woord in de andere taal' : 'Typ je antwoord') + '">' +
         '<button class="btn" id="srsCheck">Check</button>' +
       '</div>' +
       '<p class="type-fb" id="srsFb"></p>';
@@ -378,13 +404,14 @@ function studyNext(){
       '<div class="arcade-hud" style="justify-content:flex-start">' +
         '<span class="arcade-chip">' + srsEsc(deck.name) + '</span>' +
         '<span class="arcade-chip">' + modeLabel + '</span>' +
+        dirChip +
         '<span class="arcade-chip">Goed <b>' + srsSession.right + '</b></span>' +
         '<span class="arcade-chip">Fout <b>' + srsSession.wrong + '</b></span>' +
         '<span class="arcade-chip">Nog <b>' + srsSession.queue.length + '</b></span>' +
       '</div>' +
       '<div style="text-align:center;padding:22px 10px 4px">' +
-        '<div class="eyebrow">' + (kind === 'type' ? 'TYP HET ANTWOORD' : 'WAT IS HET ANTWOORD') + '</div>' +
-        '<h2 style="font-size:26px;margin:12px 0 6px">' + srsEsc(card.q) + '</h2>' +
+        '<div class="eyebrow">' + (kind === 'type' ? (face.rev ? 'TYP HET WOORD IN DE ANDERE TAAL' : 'TYP HET ANTWOORD') : 'WAT IS HET ANTWOORD') + '</div>' +
+        '<h2 style="font-size:26px;margin:12px 0 6px">' + srsEsc(face.prompt) + '</h2>' +
       '</div>' +
       body +
       '<div class="actions" style="justify-content:center">' +
@@ -449,8 +476,9 @@ function srsCheck(){
   if (!card) return;
 
   const val = input ? input.value : '';
+  const expected = srsCurrentFace(card).answer;
 
-  if (srsMatch(val, card.a)){
+  if (srsMatch(val, expected)){
     srsSession.checked = true;
     if (input){ input.disabled = true; input.classList.add('good'); }
     if (btn){ btn.disabled = true; btn.textContent = 'Goed'; }
@@ -459,7 +487,7 @@ function srsCheck(){
   } else {
     srsSession.checked = true;
     if (input && val.trim()) input.classList.add('bad');
-    if (fb){ fb.className = 'type-fb bad'; fb.innerHTML = 'Nee, het is <b>' + srsEsc(card.a) + '</b>'; }
+    if (fb){ fb.className = 'type-fb bad'; fb.innerHTML = 'Nee, het is <b>' + srsEsc(expected) + '</b>'; }
     if (btn) btn.textContent = 'Verder';
     const force = document.getElementById('srsForce');
     if (force){ force.hidden = false; }
@@ -514,7 +542,7 @@ function srsSkip(){
   const btn = document.getElementById('srsCheck');
   const input = document.getElementById('srsType');
   if (input) input.disabled = true;
-  if (fb){ fb.className = 'type-fb bad'; fb.innerHTML = 'Het antwoord is <b>' + srsEsc(card.a) + '</b>'; }
+  if (fb){ fb.className = 'type-fb bad'; fb.innerHTML = 'Het antwoord is <b>' + srsEsc(srsCurrentFace(card).answer) + '</b>'; }
   if (btn){ btn.disabled = false; btn.textContent = 'Verder'; }
 }
 
