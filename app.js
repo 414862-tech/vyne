@@ -496,6 +496,7 @@ document.addEventListener('submit',async e=>{
 
 function render(page='home'){
   current=page;
+  if(page!=='focus'){ try{ focusSoundStop(); }catch(e){} }
   try{ document.body.classList.remove('vyne-focus'); var fbtn=document.getElementById('startTimer'); if(fbtn) fbtn.textContent='Start focus'; }catch(e){}
 
   try{
@@ -751,6 +752,13 @@ function render(page='home'){
           <button type="button" class="focus-duration" data-focus-min="15">15 min</button>
           <button type="button" class="focus-duration" data-focus-min="5">5 min</button>
         </div>
+        <div class="focus-sounds" id="focusSounds" role="group" aria-label="Achtergrondgeluid">
+          <span class="focus-sounds-label">GELUID</span>
+          <button type="button" class="focus-sound" data-focus-sound="off">Geen</button>
+          <button type="button" class="focus-sound" data-focus-sound="rain">Regen</button>
+          <button type="button" class="focus-sound" data-focus-sound="cafe">Café</button>
+          <button type="button" class="focus-sound" data-focus-sound="lofi">Lofi</button>
+        </div>
         <div class="focus-actions">
           <button class="btn focus-start" id="startTimer">Start focus</button>
           <button class="btn secondary" id="resetTimer">Reset</button>
@@ -826,7 +834,7 @@ function gameCards(){
     ['Space Invaders','Defend your base','👾','invaders'],
     ['Block Drop','Stack falling blocks','▦','blocks'],
     ['VYNE Dash','Jump through a geometric course','◇','dash'],
-    ['Word Challenge','A quick word puzzle','Aa','word'],
+    ['Word Challenge','Raad het 5-letterwoord in 6 beurten','Aa','word'],
     ['Breakout','Breek alle blokken','▤','breakout'],
     ['VYNE Bird','Fladder door de buizen','◆','bird'],
     ['Schaak','Tegen de computer','♞','chess'],
@@ -1116,6 +1124,7 @@ function focusRender(){
   document.querySelectorAll('[data-focus-min]').forEach(function(b){ b.classList.toggle('active', Number(b.dataset.focusMin)*60===focusTotal); });
   var sb=document.getElementById('startTimer');
   if(sb) sb.textContent=focusInt?'Stop':'Start focus';
+  try{ focusSoundRender(); }catch(e){}
 }
 function focusSetDuration(min){
   min=Number(min)||25;
@@ -1126,6 +1135,7 @@ function focusSetDuration(min){
 }
 function focusStop(){
   if(focusInt){ clearInterval(focusInt); focusInt=null; }
+  try{ focusSoundStop(); }catch(e){}
   document.body.classList.remove('vyne-focus');
   focusRender();
 }
@@ -1134,6 +1144,7 @@ function focusStart(){
   focusStyle();
   if(remain<=0) remain=focusTotal;
   document.body.classList.add('vyne-focus');
+  try{ focusSoundPlay(focusSoundPref()); }catch(e){}
   focusRender();
   focusInt=setInterval(function(){
     remain--;
@@ -1142,6 +1153,7 @@ function focusStart(){
       clearInterval(focusInt);
       focusInt=null;
       document.body.classList.remove('vyne-focus');
+      try{ focusSoundStop(); }catch(e){}
       focusRender();
       notify('Focus sessie klaar');
     }
@@ -1155,13 +1167,196 @@ function launchFocusCapsule(min){
   focusSetDuration(min);
   focusStart();
 }
+/* FOCUS SOUNDS - regen, café en lofi gemaakt in de browser */
+
+let focusAudio = { ctx:null, master:null, nodes:[], timers:[], playing:'off' };
+
+function focusSoundPref(){
+  const v = saved('focus_sound','off');
+  return ['off','rain','cafe','lofi'].indexOf(v) >= 0 ? v : 'off';
+}
+function focusSoundCtx(){
+  if (!focusAudio.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    focusAudio.ctx = new AC();
+    focusAudio.master = focusAudio.ctx.createGain();
+    focusAudio.master.gain.value = 1;
+    focusAudio.master.connect(focusAudio.ctx.destination);
+  }
+  if (focusAudio.ctx.state === 'suspended'){ try{ focusAudio.ctx.resume(); }catch(e){} }
+  return focusAudio.ctx;
+}
+function focusNoise(ctx, seconds, brown){
+  const len = Math.floor(ctx.sampleRate * (seconds || 3));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++){
+    const w = Math.random() * 2 - 1;
+    if (brown){ last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    else d[i] = w;
+  }
+  return buf;
+}
+function focusLoopNoise(ctx, buf){
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.loop = true; src.start();
+  focusAudio.nodes.push(src);
+  return src;
+}
+function focusSoundStop(){
+  focusAudio.timers.forEach(function(t){ clearInterval(t); clearTimeout(t); });
+  focusAudio.timers = [];
+  focusAudio.nodes.forEach(function(nd){
+    try{ if (nd.stop) nd.stop(); }catch(e){}
+    try{ if (nd.disconnect) nd.disconnect(); }catch(e){}
+  });
+  focusAudio.nodes = [];
+  focusAudio.playing = 'off';
+}
+function focusSoundRain(ctx){
+  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(focusAudio.master); focusAudio.nodes.push(out);
+  const hiss = focusLoopNoise(ctx, focusNoise(ctx, 4, false));
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.4;
+  const hg = ctx.createGain(); hg.gain.value = 0.14;
+  hiss.connect(hp); hp.connect(lp); lp.connect(hg); hg.connect(out); focusAudio.nodes.push(hp, lp, hg);
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09;
+  const lg = ctx.createGain(); lg.gain.value = 0.035;
+  lfo.connect(lg); lg.connect(hg.gain); lfo.start(); focusAudio.nodes.push(lfo, lg);
+  const low = focusLoopNoise(ctx, focusNoise(ctx, 4, true));
+  const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 520;
+  const lg2 = ctx.createGain(); lg2.gain.value = 0.5;
+  low.connect(lp2); lp2.connect(lg2); lg2.connect(out); focusAudio.nodes.push(lp2, lg2);
+  const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.05;
+  const lg3 = ctx.createGain(); lg3.gain.value = 0.18;
+  lfo2.connect(lg3); lg3.connect(lg2.gain); lfo2.start(); focusAudio.nodes.push(lfo2, lg3);
+  const drop = function(){
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(1200 + Math.random() * 1800, t);
+    o.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.035, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.14);
+  };
+  focusAudio.timers.push(setInterval(drop, 900));
+}
+function focusSoundCafe(ctx){
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(focusAudio.master); focusAudio.nodes.push(out);
+  const mur = focusLoopNoise(ctx, focusNoise(ctx, 5, true));
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.7;
+  const mg = ctx.createGain(); mg.gain.value = 0.38;
+  mur.connect(bp); bp.connect(mg); mg.connect(out); focusAudio.nodes.push(bp, mg);
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.23;
+  const lf = ctx.createGain(); lf.gain.value = 140; lfo.connect(lf); lf.connect(bp.frequency); lfo.start(); focusAudio.nodes.push(lfo, lf);
+  const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.11;
+  const l2 = ctx.createGain(); l2.gain.value = 0.09; lfo2.connect(l2); l2.connect(mg.gain); lfo2.start(); focusAudio.nodes.push(lfo2, l2);
+  const air = focusLoopNoise(ctx, focusNoise(ctx, 3, false));
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+  const ag = ctx.createGain(); ag.gain.value = 0.022;
+  air.connect(hp); hp.connect(ag); ag.connect(out); focusAudio.nodes.push(hp, ag);
+  const clink = function(){
+    const t = ctx.currentTime;
+    const base = 1900 + Math.random() * 1700;
+    [1, 2.41].forEach(function(mult, idx){
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = base * mult;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(idx ? 0.012 : 0.03, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+    });
+  };
+  focusAudio.timers.push(setInterval(clink, 5200));
+}
+function focusMidi(n){ return 440 * Math.pow(2, (n - 69) / 12); }
+function focusSoundLofi(ctx){
+  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(focusAudio.master); focusAudio.nodes.push(out);
+  const len = Math.floor(ctx.sampleRate * 6);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++){
+    d[i] = Math.random() < 0.0009 ? (Math.random() * 2 - 1) * 0.45 : (Math.random() * 2 - 1) * 0.008;
+  }
+  const cr = focusLoopNoise(ctx, buf);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+  const cg = ctx.createGain(); cg.gain.value = 0.12;
+  cr.connect(hp); hp.connect(cg); cg.connect(out); focusAudio.nodes.push(hp, cg);
+  const chords = [
+    [50, 53, 57, 60, 64],
+    [43, 47, 50, 53, 57],
+    [48, 52, 55, 59, 62],
+    [45, 48, 52, 55, 59]
+  ];
+  let ci = 0;
+  const pad = function(){
+    const t = ctx.currentTime;
+    const chord = chords[ci % chords.length]; ci++;
+    chord.forEach(function(note, idx){
+      const o = ctx.createOscillator(); o.type = idx === 0 ? 'sine' : 'triangle';
+      o.frequency.value = focusMidi(note);
+      const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = focusMidi(note) * 2.003;
+      const g = ctx.createGain();
+      const peak = idx === 0 ? 0.12 : 0.05;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.5);
+      g.gain.setValueAtTime(peak, t + 2.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 1400; filt.Q.value = 0.3;
+      const g2 = ctx.createGain(); g2.gain.value = 0.3;
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(filt); filt.connect(out);
+      o.start(t); o2.start(t); o.stop(t + 4.3); o2.stop(t + 4.3);
+    });
+    const b = ctx.createOscillator(); b.type = 'sine'; b.frequency.value = focusMidi(chord[0] - 12);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.linearRampToValueAtTime(0.11, t + 0.4);
+    bg.gain.setValueAtTime(0.11, t + 2.0);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+    b.connect(bg); bg.connect(out); b.start(t); b.stop(t + 3.9);
+  };
+  pad();
+  focusAudio.timers.push(setInterval(pad, 3000));
+}
+function focusSoundPlay(type){
+  if (!type || type === 'off'){ focusSoundStop(); return; }
+  if (focusAudio.playing === type) return;
+  const ctx = focusSoundCtx();
+  if (!ctx){ if (typeof notify === 'function') notify('Geluid werkt niet in deze browser'); return; }
+  focusSoundStop();
+  if (type === 'rain') focusSoundRain(ctx);
+  else if (type === 'cafe') focusSoundCafe(ctx);
+  else if (type === 'lofi') focusSoundLofi(ctx);
+  focusAudio.playing = type;
+}
+function focusSoundRender(){
+  const pref = focusSoundPref();
+  document.querySelectorAll('[data-focus-sound]').forEach(function(b){
+    b.classList.toggle('active', b.dataset.focusSound === pref);
+  });
+}
+function focusSoundSet(type){
+  if (['off','rain','cafe','lofi'].indexOf(type) < 0) type = 'off';
+  store('focus_sound', type);
+  focusSoundRender();
+  if (type === 'off'){ focusSoundStop(); return; }
+  focusSoundPlay(type);
+}
+
 document.addEventListener('click',function(e){
   var target=e.target;
+  var fsnd=target.closest && target.closest('[data-focus-sound]');
+  if(fsnd){ focusSoundSet(fsnd.dataset.focusSound); return; }
   if(target.closest && target.closest('#startFocusCapsule')){ launchFocusCapsule(25); return; }
   if(target.id==='startTimer'){ focusStart(); return; }
   if(target.id==='resetTimer'){
     if(focusInt){ clearInterval(focusInt); focusInt=null; }
     document.body.classList.remove('vyne-focus');
+    try{ focusSoundStop(); }catch(e){}
     focusTotal=1500; remain=1500; focusRender();
     return;
   }
@@ -1622,54 +1817,153 @@ function memoryGame(m){
   draw();
 }
 
-/* WORD CHALLENGE */
+/* WORD CHALLENGE - Wordle in het Nederlands */
+
+let wordState = null;
+
+function wordEvaluate(guess, answer){
+  const res = ['gone','gone','gone','gone','gone'];
+  const counts = {};
+  for (let i = 0; i < 5; i++){ counts[answer.charAt(i)] = (counts[answer.charAt(i)] || 0) + 1; }
+  for (let i = 0; i < 5; i++){
+    if (guess.charAt(i) === answer.charAt(i)){ res[i] = 'good'; counts[guess.charAt(i)]--; }
+  }
+  for (let i = 0; i < 5; i++){
+    const c = guess.charAt(i);
+    if (res[i] !== 'good' && counts[c] > 0){ res[i] = 'close'; counts[c]--; }
+  }
+  return res;
+}
+
+function wordTrackKeys(st, guess, marks){
+  st.keyBest = st.keyBest || {};
+  const rank = { gone:1, close:2, good:3 };
+  for (let i = 0; i < 5; i++){
+    const c = guess.charAt(i);
+    if (!st.keyBest[c] || rank[marks[i]] > rank[st.keyBest[c]]) st.keyBest[c] = marks[i];
+  }
+}
+
+function wordRender(){
+  const st = wordState;
+  const grid = document.getElementById('wordGrid');
+  if (!st || !grid) return;
+  let html = '';
+  for (let r = 0; r < 6; r++){
+    const row = st.rows[r];
+    let letters = '';
+    if (row){ letters = row.guess; }
+    else if (r === st.rows.length && !st.done){ letters = st.cur; }
+    html += '<div class="word-row">';
+    for (let c = 0; c < 5; c++){
+      const ch = letters.charAt(c) || '';
+      let cls = 'word-tile';
+      if (ch) cls += ' filled';
+      if (row && row.marks[c]) cls += ' ' + row.marks[c];
+      if (!row && r === st.rows.length && ch) cls += ' pop';
+      html += '<div class="' + cls + '">' + ch + '</div>';
+    }
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+  const keys = document.getElementById('wordKeys');
+  if (keys){
+    keys.querySelectorAll('[data-word-key]').forEach(function(b){
+      const k = b.dataset.wordKey;
+      b.classList.remove('good', 'close', 'gone');
+      if (st.keyBest && st.keyBest[k]) b.classList.add(st.keyBest[k]);
+    });
+  }
+  const msg = document.getElementById('wordMsg');
+  if (msg){ msg.textContent = st.msg || ''; msg.className = 'word-msg' + (st.msgBad ? ' bad' : ''); }
+  const nw = document.getElementById('wordNew');
+  if (nw) nw.style.display = st.done ? 'inline-flex' : 'none';
+}
+
+function wordSubmit(){
+  const st = wordState;
+  if (!st || st.done) return;
+  if (st.cur.length < 5){ st.msg = 'Vul 5 letters in.'; st.msgBad = true; wordRender(); return; }
+  const guess = st.cur;
+  const marks = wordEvaluate(guess, st.answer);
+  st.rows.push({ guess: guess, marks: marks });
+  st.cur = '';
+  wordTrackKeys(st, guess, marks);
+  if (guess === st.answer){
+    st.done = true;
+    const tries = st.rows.length;
+    st.won = true;
+    st.msg = tries === 1 ? 'Eerste poging, bazen!' : 'Goed! In ' + tries + ' beurten.';
+    st.msgBad = false;
+    wordRender();
+    const score = Math.max(10, 60 - tries * 10);
+    try{ record('Word Challenge', score); }catch(e){}
+    if (typeof notify === 'function') notify('Goed! +' + score + ' punten');
+  } else if (st.rows.length >= 6){
+    st.done = true;
+    st.won = false;
+    st.msg = 'Helaas, het woord was ' + st.answer + '.';
+    st.msgBad = true;
+    wordRender();
+    if (typeof notify === 'function') notify('Het woord was ' + st.answer);
+  } else {
+    st.msg = '';
+    wordRender();
+  }
+}
+
+function wordKey(key){
+  const st = wordState;
+  if (!st || st.done) return;
+  if (key === 'ENTER'){ wordSubmit(); return; }
+  if (key === 'BACK'){ st.cur = st.cur.slice(0, -1); st.msg = ''; st.msgBad = false; wordRender(); return; }
+  if (key && key.length === 1 && /[A-Z]/.test(key) && st.cur.length < 5){
+    st.cur += key; st.msg = ''; st.msgBad = false; wordRender();
+  }
+}
+
+function wordKeyDown(e){
+  const st = wordState;
+  if (!st || !document.getElementById('wordGrid')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName ? e.target.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'Enter'){ e.preventDefault(); wordSubmit(); return; }
+  if (e.key === 'Backspace'){ e.preventDefault(); wordKey('BACK'); return; }
+  if (/^[a-zA-Z]$/.test(e.key)){ e.preventDefault(); wordKey(e.key.toUpperCase()); }
+}
+document.addEventListener('keydown', wordKeyDown);
 
 function wordGame(m){
-  let words=['VYNE','MINT','FOCUS','STUDY','ARCADE'];
-
-  let word=words[Math.floor(Math.random()*words.length)];
-  let tries=0;
-
-  m.innerHTML=`
-    <p>Raad het woord van 5 letters.</p>
-
-    <div class="row">
-      <input class="input" id="guess" maxlength="5" placeholder="5 letters">
-      <button class="btn" id="guessBtn" style="flex:0 0 auto">Check</button>
-    </div>
-
-    <div id="guesses" style="margin-top:15px"></div>
-  `;
-
-  document.getElementById('guessBtn').onclick=()=>{
-    let v=document.getElementById('guess').value.toUpperCase();
-
-    if(v.length!==word.length){
-      notify('Enter a 5-letter word');
-      return;
-    }
-
-    tries++;
-
-    let line=[...v].map((c,i)=>
-      c===word[i]?'🟩':
-      word.includes(c)?'🟨':
-      '⬛'
-    ).join(' ');
-
-    document.getElementById('guesses').innerHTML+=`
-      <div class="feature-row">${line}</div>
-    `;
-
-    document.getElementById('guess').value='';
-
-    if(v===word){
-      notify('Correct!');
-      record('Word Challenge',Math.max(10,60-tries*10));
-    }else if(tries>=6){
-      notify('The word was '+word);
-    }
+  const words = ["AARDE","APPEL","ACTIE","ALARM","ALLES","ANDER","ANGST","APART","ARMEN","AVOND","AUTOS","BANEN","BEREN","BEZET","BLOED","BLOEM","BOMEN","BONEN","BOTER","BRAND","BRIEF","BROEK","BROOD","BRUIN","BUREN","CHAOS","DADEL","DAGEN","DAKEN","DECOR","DEKEN","DELEN","DRAAD","DRANK","DROOM","DRUIF","DUVEN","DUWEN","EERST","EINDE","ENGEL","ENKEL","ERGER","FAKIR","FIETS","FLINK","FRUIT","GAVEN","GEBED","GELUK","GEVEL","GEZIN","GROEN","GROND","GROEP","GROOT","HAVEN","HELEN","HEMEL","HOOFD","HOPEN","HOTEL","HUMOR","IJZER","JAGEN","KADER","KAART","KAMER","KATEN","KEREN","KETEN","KEUZE","KLEIN","KLEUR","KOMEN","KOPEN","KOPER","KOPJE","KRANT","KROON","KUNST","LADEN","LATEN","LEDEN","LEKEN","LEVEN","LICHT","LIJST","LOPEN","LUCHT","MAAND","MAGIE","MAKEN","MALEN","MARKT","MEEUW","METEN","MOLEN","NACHT","NAGEL","NIEUW","ONDER","PADEN","PLANT","PLEIN","POORT","PRIJS","PRINS","RAKET","REGEN","REKEN","SAMEN","SCHIP","SNOEP","SPIER","SPOOR","SPORT","STAAN","STEEN","STERK","STOEL","STORM","STRAF","TAFEL","TANTE","TEKEN","TERUG","TOETS","TOREN","TREIN","TROTS","VADER","VLIEG","VLOER","VOGEL","VORIG","VRAAG","WACHT","WATER","WEGEN","WEIDE","WETEN","WOEST","WOORD","ZADEL","ZAKEN","ZEGEN","ZEVEN","ZOMER","ZWART"];
+  const answer = words[Math.floor(Math.random() * words.length)];
+  wordState = { answer: answer, rows: [], cur: '', done: false, won: false, msg: '', msgBad: false, keyBest: {} };
+  const keyRow = function(keys){
+    return '<div class="word-keyrow">' + keys.map(function(k){
+      if (k === 'ENTER') return '<button type="button" class="word-key wide" data-word-key="ENTER">Enter</button>';
+      if (k === 'BACK') return '<button type="button" class="word-key wide" data-word-key="BACK">\u232b</button>';
+      return '<button type="button" class="word-key" data-word-key="' + k + '">' + k + '</button>';
+    }).join('') + '</div>';
   };
+  m.innerHTML =
+    '<div class="word-wrap">' +
+      '<p style="margin:0;font-size:13px;color:#9fb4c6">Raad het woord van 5 letters in 6 beurten.</p>' +
+      '<div class="word-grid" id="wordGrid" aria-label="Woordrooster"></div>' +
+      '<p class="word-msg" id="wordMsg"></p>' +
+      '<div class="word-keys" id="wordKeys">' +
+        keyRow(['Q','W','E','R','T','Y','U','I','O','P']) +
+        keyRow(['A','S','D','F','G','H','J','K','L']) +
+        keyRow(['ENTER','Z','X','C','V','B','N','M','BACK']) +
+      '</div>' +
+      '<button class="btn word-new" id="wordNew" style="display:none">Nieuw woord</button>' +
+    '</div>';
+  m.onclick = function(ev){
+    const k = ev.target.closest && ev.target.closest('[data-word-key]');
+    if (k){ wordKey(k.dataset.wordKey); return; }
+    const nw = ev.target.closest && ev.target.closest('#wordNew');
+    if (nw){ wordGame(m); return; }
+  };
+  wordRender();
 }
 
 /* START VYNE */
