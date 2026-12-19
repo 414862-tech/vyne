@@ -2540,3 +2540,30 @@ body.vyne-focus.focus-mix-open .content{align-items:flex-start !important;paddin
 @media(max-width:800px){.cijfers-form{grid-template-columns:1fr 1fr}.cijfers-field:first-child,.cijfers-field-wide{grid-column:1/-1}}
 @media(max-width:700px){.cijfers-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.cijfers-hero{padding:18px}.cijfers-hero-ic{width:52px;height:52px;border-radius:16px;font-size:23px}.cijfer-vak{padding:16px}.cijfers-big{font-size:52px}}
+
+/* ===== Cijfers: import uit screenshot/filmpje ===== */
+.cijfers-import-card{margin-bottom:16px;background:linear-gradient(145deg,#0f2433,#0b1928);border-color:#1c3b4c}
+.cijfers-import-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.cijfers-import-head .cijfers-form-title{margin:7px 0 0}
+.cijfers-import-ic{width:42px;height:42px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--mint);background:#0d2b2c;border:1px solid #1d4a46}
+.cijfers-import-text{font-size:12px;line-height:1.55;color:#90a8ba;margin:10px 0 14px;max-width:680px}
+.cijfers-import-btns{display:flex;gap:9px;flex-wrap:wrap}
+.cijfers-ocr-status{display:none;margin:12px 0 0;padding:10px 12px;border:1px solid #1d3c50;background:#081725;border-radius:10px;color:#9fc3d4;font-size:11px;line-height:1.4}
+.cijfers-pending{margin-top:14px;border-top:1px solid #1a3146;padding-top:14px}
+.cijfers-pending-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px}
+.cijfers-pending-head strong{font:600 14px 'Space Grotesk';color:var(--mint)}
+.cijfers-pending-head span{font-size:11px;color:#8098ab}
+.cijfers-pending-row{display:grid;grid-template-columns:24px minmax(0,1.4fr) minmax(0,.65fr) minmax(0,.65fr) minmax(0,1.4fr) 30px;gap:8px;align-items:end;padding:10px;border:1px solid #1a3046;background:#0a1827;border-radius:12px;margin-bottom:8px}
+.cijfers-pcheck{display:flex;align-items:center;justify-content:center;height:44px;cursor:pointer}
+.cijfers-pcheck input{accent-color:var(--mint);width:18px;height:18px;cursor:pointer}
+.cijfers-pfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cijfers-pfield small{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#7890a4;font-weight:700}
+.cijfers-pfield .input{width:100%;min-width:0;padding:10px 11px;font-size:14px}
+.cijfers-pfield select.input{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238fa6b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.cijfers-pdel{height:44px;display:grid;place-items:center}
+.cijfers-pending-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:760px){
+  .cijfers-pending-row{grid-template-columns:24px 1fr 1fr 30px;grid-template-areas:"check subject subject del" ". grade weight ." ". note note .";align-items:end}
+  .cijfers-pcheck{grid-area:check}.pf-subject{grid-area:subject}.pf-grade{grid-area:grade}.pf-weight{grid-area:weight}.pf-note{grid-area:note}.cijfers-pdel{grid-area:del}
+}
+@media(max-width:480px){.cijfers-import-card{padding:16px}.cijfers-import-ic{width:36px;height:36px;border-radius:12px;font-size:17px}.cijfers-pending-row{gap:6px;padding:9px}}
